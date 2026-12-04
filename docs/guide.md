@@ -8,26 +8,28 @@
 高层方法返回接口的完整 JSON 数据，只把嵌套过深的外层结构整理成稳定的信封。返回类型
 定义在 [`citric_ncm.types`](../src/citric_ncm/types.py)。
 
+高层方法统一用 verb 风格：`search` / `request` 保持动词，其余名词接口都加 `get_`。
+
 | 方法 | 返回 | 说明 |
 | --- | --- | --- |
 | `await client.search(keywords, *, type="song", limit=30, offset=0)` | `SearchResult` | 搜歌曲 / 专辑 / 歌手 / 歌单 / MV |
-| `await client.song(song_id)` | `Song` | 歌曲详情的原始条目 |
-| `await client.lyrics(song_id, *, word_by_word=False)` | `Lyrics` | 原样 LRC，不解析不截断 |
-| `await client.song_url(song_id, *, level="standard")` | `SongURL` | 播放直链的原始条目 |
-| `await client.playlist(playlist_id, *, track_limit=None, track_offset=0)` | `PlaylistResult` | 歌单元数据 + 完整曲目，按歌单顺序 |
-| `await client.album(album_id, *, track_limit=None, track_offset=0)` | `AlbumResult` | 专辑元数据 + 完整歌曲 |
-| `await client.artist_songs(artist_id, *, limit=30, offset=0)` | `ArtistSongsResult` | 歌手作品的原始响应 |
-| `await client.comments(resource_id, *, type="song", limit=20, offset=0)` | `CommentsResult` | 热评 + 按时间倒序的最新评论 |
-| `await client.toplists()` | `ToplistsResult` | 所有排行榜的原始响应 |
-| `await client.recommended_playlists(*, limit=10)` | `list[Playlist]` | 推荐歌单 |
-| `await client.new_songs(*, limit=10)` | `list[NewSongEntry]` | 推荐新歌 |
+| `await client.get_song(song_id)` | `Song` | 歌曲详情的原始条目 |
+| `await client.get_lyrics(song_id, *, word_by_word=False)` | `Lyrics` | 原样 LRC，不解析不截断 |
+| `await client.get_song_url(song_id, *, level="standard")` | `SongURL` | 播放直链的原始条目 |
+| `await client.get_playlist(playlist_id, *, track_limit=None, track_offset=0)` | `PlaylistResult` | 歌单元数据 + 完整曲目，按歌单顺序 |
+| `await client.get_album(album_id, *, track_limit=None, track_offset=0)` | `AlbumResult` | 专辑元数据 + 完整歌曲 |
+| `await client.get_artist_songs(artist_id, *, limit=30, offset=0)` | `ArtistSongsResult` | 歌手作品的原始响应 |
+| `await client.get_comments(resource_id, *, type="song", limit=20, offset=0)` | `CommentsResult` | 热评 + 按时间倒序的最新评论 |
+| `await client.get_toplists()` | `ToplistsResult` | 所有排行榜的原始响应 |
+| `await client.get_recommended_playlists(*, limit=10)` | `list[Playlist]` | 推荐歌单 |
+| `await client.get_new_songs(*, limit=10)` | `list[NewSongEntry]` | 推荐新歌 |
 | `await client.request(route, data=None)` | `dict[str, Any]` | 任意 `/api/` 或 `/weapi/` 路由 |
 
 - `track_limit=None` 表示从 `track_offset` 开始的全部曲目；`0` 只取元数据；正数是上限。
 - `PlaylistResult.tracks_truncated` / `AlbumResult.songs_truncated` 表示当前页之后还有
   内容，配合 `track_offset` / `track_limit` 翻页。
 - 歌单曲目按批取（每批 500 首），顺序按 `trackIds` 还原；已下架的曲目会跳过。
-- `search` 的 `type` 和 `comments` 的 `type` 会做 `strip().lower()`，拼写错误抛 `ValueError`。
+- `search` 的 `type` 和 `get_comments` 的 `type` 会做 `strip().lower()`，拼写错误抛 `ValueError`。
 
 ## 类型
 
@@ -92,7 +94,7 @@ from citric_ncm import NcmClient
 async def main() -> None:
     client = NcmClient(cookies={"MUSIC_U": "...", "__csrf": "..."})
     async with client:
-        await client.song_url(1)
+        await client.get_song_url(1)
 
     saved = client.cookie_snapshot()  # 由调用方自己保管
     print(sorted(saved))

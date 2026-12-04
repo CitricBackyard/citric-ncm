@@ -8,7 +8,7 @@
 用 :meth:`NcmClient.cookie_snapshot` 取走即可。
 
 高层方法返回接口的完整 JSON 数据，只是把嵌套过深的外层结构整理成稳定的信封
-（例如 ``playlist()`` 返回歌单元数据与完整曲目列表）。返回类型见
+（例如 ``get_playlist()`` 返回歌单元数据与完整曲目列表）。返回类型见
 :mod:`citric_ncm.types`。
 """
 
@@ -437,7 +437,7 @@ class NcmClient:
 
     # ---- 歌曲 ------------------------------------------------------------ #
 
-    async def song(self, song_id: int | str) -> Song:
+    async def get_song(self, song_id: int | str) -> Song:
         """歌曲详情（完整原始条目）。"""
 
         numeric_id = _numeric_id(song_id, name="song_id")
@@ -448,7 +448,7 @@ class NcmClient:
             raise NcmNotFoundError(route, message=f"song {song_id} not found")
         return cast("Song", songs[0])
 
-    async def lyrics(self, song_id: int | str, *, word_by_word: bool = False) -> Lyrics:
+    async def get_lyrics(self, song_id: int | str, *, word_by_word: bool = False) -> Lyrics:
         """原样 LRC 文本，不解析、不截断。
 
         ``word_by_word=True`` 时多打一次 ``/api/song/lyric/v1``，额外返回逐字歌词
@@ -492,7 +492,7 @@ class NcmClient:
             raw_v1=v1,
         )
 
-    async def song_url(self, song_id: int | str, *, level: str = "standard") -> SongURL:
+    async def get_song_url(self, song_id: int | str, *, level: str = "standard") -> SongURL:
         """播放直链（返回 ``data[0]`` 的完整条目）。
 
         能拿到哪一档取决于账号与歌曲的 ``fee``。``fee`` 非 0 的歌在匿名态下
@@ -512,7 +512,7 @@ class NcmClient:
 
     # ---- 歌单 / 专辑 ----------------------------------------------------- #
 
-    async def playlist(
+    async def get_playlist(
         self,
         playlist_id: int | str,
         *,
@@ -548,14 +548,14 @@ class NcmClient:
             "tracks_truncated": truncated,
         }
 
-    async def album(
+    async def get_album(
         self,
         album_id: int | str,
         *,
         track_limit: int | None = None,
         track_offset: int = 0,
     ) -> AlbumResult:
-        """专辑详情与完整歌曲。``track_limit`` / ``track_offset`` 语义同 :meth:`playlist`。"""
+        """专辑详情与完整歌曲。``track_limit`` / ``track_offset`` 语义同 :meth:`get_playlist`。"""
 
         numeric_id = _numeric_id(album_id, name="album_id")
         limit = _track_limit(track_limit)
@@ -594,7 +594,7 @@ class NcmClient:
 
     # ---- 歌手 / 评论 ----------------------------------------------------- #
 
-    async def artist_songs(
+    async def get_artist_songs(
         self,
         artist_id: int | str,
         *,
@@ -612,7 +612,7 @@ class NcmClient:
         )
         return cast("ArtistSongsResult", body)
 
-    async def comments(
+    async def get_comments(
         self,
         resource_id: int | str,
         *,
@@ -658,20 +658,20 @@ class NcmClient:
 
     # ---- 发现 ------------------------------------------------------------ #
 
-    async def toplists(self) -> ToplistsResult:
+    async def get_toplists(self) -> ToplistsResult:
         """所有排行榜（接口原始响应）。"""
 
         body = await self.request("/api/toplist", {})
         return cast("ToplistsResult", body)
 
-    async def recommended_playlists(self, *, limit: int = 10) -> list[Playlist]:
+    async def get_recommended_playlists(self, *, limit: int = 10) -> list[Playlist]:
         """推荐歌单。"""
 
         count = _limit(limit)
         body = await self.request("/api/personalized/playlist", {"limit": count, "total": True, "n": 1000})
         return [cast("Playlist", entry) for entry in _dict_entries(body, "result")]
 
-    async def new_songs(self, *, limit: int = 10) -> list[NewSongEntry]:
+    async def get_new_songs(self, *, limit: int = 10) -> list[NewSongEntry]:
         """推荐新歌。"""
 
         count = _limit(limit)

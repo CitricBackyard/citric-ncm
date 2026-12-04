@@ -16,7 +16,8 @@ All notable changes to this project are documented here. The format follows
 - High-level client methods for search, song details, lyrics (including
   word-by-word), playback URLs, playlists, albums, artist songs, comments,
   toplists and recommendations. They return the API's full JSON data in stable
-  envelopes instead of trimmed projections.
+  envelopes instead of trimmed projections. Method names use a verb-first
+  convention: `search` plus `get_*`.
 - TypedDict definitions for the public response shapes in `citric_ncm.types`,
   plus `Lyrics` and `NeteaseMetadata` dataclasses. Typing is static only; no
   runtime validation dependency is required.

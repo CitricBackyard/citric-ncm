@@ -29,13 +29,13 @@ async def main() -> None:
         result = await client.search("罗小黑", type="song", limit=3)
         print(result["total"], [song["name"] for song in result["items"]])
 
-        song = await client.song(33891982)
+        song = await client.get_song(33891982)
         print(song["name"], [artist["name"] for artist in song["ar"]])
 
-        lyrics = await client.lyrics(33891982)
+        lyrics = await client.get_lyrics(33891982)
         print((lyrics.lrc or "")[:80])
 
-        playlist = await client.playlist(24381616, track_limit=5)
+        playlist = await client.get_playlist(24381616, track_limit=5)
         print(playlist["playlist"]["name"], len(playlist["tracks"]))
 
 

@@ -40,6 +40,12 @@ _RUN_ID = datetime.now(timezone.utc).strftime("%Y%m%dT%H%M%S%fZ")
 _SAMPLES_ROOT = _REPO_ROOT / "samples" / f"live-{_RUN_ID}"
 _SEARCH_TYPES = ("song", "album", "artist", "playlist", "mv")
 
+# 固定 payload 取自本地曲库：3R2 - Spring Carnival。
+LIVE_KEYWORD = "3R2"
+LIVE_SONG_ID = 413740522
+LIVE_ALBUM_ID = 34700355
+LIVE_ARTIST_ID = 813403
+
 
 def _slug(route: str) -> str:
     slug = re.sub(r"[^0-9A-Za-z]+", "-", route.strip("/")).strip("-")
@@ -106,59 +112,50 @@ async def _live_client(name: str) -> AsyncGenerator[_SampleClient, None]:
 async def test_search_types() -> None:
     async with _live_client("search-types") as client:
         for type_key in _SEARCH_TYPES:
-            result = await cast(Any, client).search("test", type=type_key, limit=1)
+            result = await cast(Any, client).search(LIVE_KEYWORD, type=type_key, limit=1)
             assert result["type"] == type_key
             assert result["items"], f"search({type_key}) returned no items"
 
 
 async def test_song_endpoints() -> None:
     async with _live_client("song") as client:
-        search = await client.search("test", type="song", limit=1)
-        assert search["items"]
-        song_id = int(search["items"][0]["id"])
+        song = await client.get_song(LIVE_SONG_ID)
+        assert song["id"] == LIVE_SONG_ID
 
-        song = await client.song(song_id)
-        assert song["id"] == song_id
+        lyrics = await client.get_lyrics(LIVE_SONG_ID)
+        assert lyrics.id == LIVE_SONG_ID
+        assert lyrics.lrc, "expected the reference track to have lyrics"
 
-        lyrics = await client.lyrics(song_id)
-        assert lyrics.id == song_id
+        url = await client.get_song_url(LIVE_SONG_ID)
+        assert url["url"], "expected the reference track to be playable anonymously"
 
-        url = await client.song_url(song_id)
-        assert "url" in url
-
-        comments = await client.comments(song_id, type="song", limit=2)
+        comments = await client.get_comments(LIVE_SONG_ID, type="song", limit=2)
         assert comments["type"] == "song"
-        assert comments["resource_id"] == song_id
+        assert comments["resource_id"] == LIVE_SONG_ID
 
 
 async def test_collection_endpoints() -> None:
     async with _live_client("collections") as client:
-        album_search = await client.search("test", type="album", limit=1)
-        assert album_search["items"]
-        album_id = int(album_search["items"][0]["id"])
-        album = await client.album(album_id, track_limit=2)
-        assert album["album"]["id"] == album_id
+        album = await client.get_album(LIVE_ALBUM_ID, track_limit=2)
+        assert album["album"]["id"] == LIVE_ALBUM_ID
 
-        artist_search = await client.search("test", type="artist", limit=1)
-        assert artist_search["items"]
-        artist_id = int(artist_search["items"][0]["id"])
-        artist = await client.artist_songs(artist_id, limit=1)
-        assert "songs" in artist
+        artist = await client.get_artist_songs(LIVE_ARTIST_ID, limit=1)
+        assert artist["songs"]
 
-        playlist_search = await client.search("test", type="playlist", limit=1)
+        playlist_search = await client.search(LIVE_KEYWORD, type="playlist", limit=1)
         assert playlist_search["items"]
         playlist_id = int(playlist_search["items"][0]["id"])
-        playlist = await client.playlist(playlist_id, track_limit=2)
+        playlist = await client.get_playlist(playlist_id, track_limit=2)
         assert playlist["playlist"]["id"] == playlist_id
 
 
 async def test_discovery_endpoints() -> None:
     async with _live_client("discovery") as client:
-        charts = await client.toplists()
+        charts = await client.get_toplists()
         assert charts["list"]
 
-        recommended = await client.recommended_playlists(limit=2)
+        recommended = await client.get_recommended_playlists(limit=2)
         assert isinstance(recommended, list)
 
-        new = await client.new_songs(limit=2)
+        new = await client.get_new_songs(limit=2)
         assert isinstance(new, list)

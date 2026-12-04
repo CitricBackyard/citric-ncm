@@ -23,15 +23,15 @@ async def main() -> None:
             )
             print(f"  {song['name']} - {artists}")
 
-        song = await client.song(33891982)
+        song = await client.get_song(33891982)
         album = (song.get("al") or {}).get("name")
         print(f"\n歌曲：{song['name']} / {album}")
 
-        lyrics = await client.lyrics(33891982)
+        lyrics = await client.get_lyrics(33891982)
         for line in (lyrics.lrc or "").splitlines()[:3]:
             print(f"  {line}")
 
-        playlist = await client.playlist(24381616, track_limit=5)
+        playlist = await client.get_playlist(24381616, track_limit=5)
         print(f"\n歌单：{playlist['playlist']['name']}，列出 {len(playlist['tracks'])} 首")
 
 

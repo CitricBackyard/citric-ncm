@@ -243,7 +243,7 @@ SearchResult = (
 
 
 class PlaylistResult(TypedDict):
-    """``playlist()`` 的返回：歌单元数据 + 按歌单顺序排列的完整歌曲。"""
+    """``get_playlist()`` 的返回：歌单元数据 + 按歌单顺序排列的完整歌曲。"""
 
     playlist: Playlist
     tracks: list[Song]
@@ -252,7 +252,7 @@ class PlaylistResult(TypedDict):
 
 
 class AlbumResult(TypedDict):
-    """``album()`` 的返回：专辑元数据 + 完整歌曲。"""
+    """``get_album()`` 的返回：专辑元数据 + 完整歌曲。"""
 
     album: Album
     songs: list[Song]
@@ -260,7 +260,7 @@ class AlbumResult(TypedDict):
 
 
 class ArtistSongsResult(TypedDict, total=False):
-    """``artist_songs()`` 的返回。"""
+    """``get_artist_songs()`` 的返回。"""
 
     songs: list[Song]
     total: int
@@ -269,7 +269,7 @@ class ArtistSongsResult(TypedDict, total=False):
 
 
 class CommentsResult(TypedDict):
-    """``comments()`` 的返回：热评与按时间倒序的最新评论。"""
+    """``get_comments()`` 的返回：热评与按时间倒序的最新评论。"""
 
     type: CommentType
     resource_id: int | str
@@ -281,7 +281,7 @@ class CommentsResult(TypedDict):
 
 
 class ToplistsResult(TypedDict, total=False):
-    """``toplists()`` 的返回。"""
+    """``get_toplists()`` 的返回。"""
 
     list: list[Toplist]
     artistToplist: ArtistToplist
