@@ -59,10 +59,4 @@ uv run --isolated --no-project --with dist/*.tar.gz tests/smoke_test.py
 版本号只写在 `src/citric_ncm/__init__.py` 的 `__version__`。`pyproject.toml` 用
 `dynamic = ["version"]` + `[tool.hatch.version]` 从同一个文件读取，不再手写第二份。
 
-`uv_build` 不支持 dynamic version，所以构建后端用 hatchling。这是用代码侧版本号的
-代价：多一个成熟但相对重一点的构建后端。
-
-## 发布
-
-目前只发布 GitHub 仓库，不做 PyPI 发布。CI 在 push / pull request 时跑 lint、类型检查、
-多 Python 版本的测试，以及 wheel / sdist 的构建与冒烟测试。
+`uv_build` 不支持 dynamic version，所以构建后端用 hatchling。

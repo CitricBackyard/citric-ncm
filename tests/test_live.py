@@ -40,7 +40,6 @@ _RUN_ID = datetime.now(timezone.utc).strftime("%Y%m%dT%H%M%S%fZ")
 _SAMPLES_ROOT = _REPO_ROOT / "samples" / f"live-{_RUN_ID}"
 _SEARCH_TYPES = ("song", "album", "artist", "playlist", "mv")
 
-# 固定 payload 取自本地曲库：3R2 - Spring Carnival。
 LIVE_KEYWORD = "3R2"
 LIVE_SONG_ID = 413740522
 LIVE_ALBUM_ID = 34700355

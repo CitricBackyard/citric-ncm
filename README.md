@@ -1,4 +1,4 @@
-# citric-ncm
+# Citric NCM
 
 网易云音乐 web API 的异步 Python 客户端。纯 Python 实现 `/weapi/` 参数加密，返回完整
 JSON 数据并用 TypedDict 标注类型；cookie 只在内存里，不读写配置文件或用户目录。
