@@ -12,8 +12,6 @@
 :meth:`NcmClient.cookie_snapshot` 取走。
 """
 
-from importlib.metadata import version
-
 from . import types
 from .client import NcmClient
 from .config import NcmConfig
@@ -22,8 +20,8 @@ from .errors import NcmError, NcmNotFoundError, NcmResponseError, NcmTransportEr
 from .metadata import KEY_163_PREFIX, NeteaseMetadata, decrypt_163_key
 from .types import Lyrics
 
-#: 版本号只有一个事实来源：``pyproject.toml`` 的 ``[project].version``。
-__version__ = version("citric-ncm")
+#: 版本号只有一个事实来源；pyproject 的 dynamic version 也从这里读。
+__version__ = "0.1.0"
 
 __all__ = [
     "KEY_163_PREFIX",

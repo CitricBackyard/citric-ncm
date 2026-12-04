@@ -1,6 +1,6 @@
 [project]
 name = "citric-ncm"
-version = "0.1.0"
+dynamic = ["version"]
 description = "Async NetEase Cloud Music API client with /weapi encryption, typed JSON responses, and 163key metadata decryption."
 readme = "README.md"
 license = "MIT"
@@ -52,15 +52,22 @@ dev = [
 ]
 
 [build-system]
-requires = ["uv_build>=0.13.9,<0.14"]
-build-backend = "uv_build"
+requires = ["hatchling>=1.27"]
+build-backend = "hatchling.build"
 
-[tool.uv.build-backend]
-source-include = [
-    "CHANGELOG.md",
-    "docs/**",
-    "examples/**",
-    "tests/**",
+[tool.hatch.version]
+path = "src/citric_ncm/__init__.py"
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/citric_ncm"]
+
+[tool.hatch.build.targets.sdist]
+include = [
+    "/CHANGELOG.md",
+    "/docs",
+    "/examples",
+    "/src/citric_ncm",
+    "/tests",
 ]
 
 [tool.pytest.ini_options]
