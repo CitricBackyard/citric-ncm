@@ -1,23 +1,26 @@
 # Citric NCM
 
-网易云音乐 web API 的异步 Python 客户端。纯 Python 实现 `/weapi/` 参数加密，返回完整
-JSON 数据并用 TypedDict 标注类型；cookie 只在内存里，不读写配置文件或用户目录。
+An async Python client for the NetEase Cloud Music web API. It implements the
+`/weapi/` parameter encryption in pure Python, returns full JSON responses with
+TypedDict annotations, and keeps cookies in memory without reading or writing
+config files or the user's home directory.
 
 - Python 3.10+
-- 运行时依赖只有 `cryptography` 与 `curl-cffi`
-- 歌曲、歌单、专辑、歌手、评论、榜单、播客与节目接口
-- 请求节流与可配置并发、`-462` 风控退避、网络层重试
-- 支持文件标签里的 `163 key(Don't modify):` 元数据解密
+- Runtime dependencies: `cryptography` and `curl-cffi`
+- Songs, playlists, albums, artists, comments, charts, podcasts and programs
+- Request pacing with configurable concurrency, `-462` risk-control backoff,
+  and transport retries
+- Decryption of `163 key(Don't modify):` metadata embedded in music files
 
-## 安装
+## Installation
 
 ```bash
 uv add "git+https://github.com/CitricBackyard/citric-ncm.git"
-# 或
+# or
 pip install "git+https://github.com/CitricBackyard/citric-ncm.git"
 ```
 
-## 快速上手
+## Quick start
 
 ```python
 import asyncio
@@ -27,7 +30,7 @@ from citric_ncm import NcmClient
 
 async def main() -> None:
     async with NcmClient() as client:
-        result = await client.search.songs("海茶", limit=3)
+        result = await client.search.songs("Beyond", limit=3)
         print(result["total"], [song["name"] for song in result["items"]])
 
         song = await client.song.get(1416256780)
@@ -43,15 +46,18 @@ async def main() -> None:
 asyncio.run(main())
 ```
 
-需要接口的完整原始响应时，直接用 `await client.request("/api/...", data)`。
+For a complete raw API response, call
+`await client.request("/api/...", data)` directly.
 
-## 文档
+## Documentation
 
-- [使用指南](docs/guide.md)：方法、配置、错误、cookie 与注意事项
-- [协议说明](docs/protocol.md)：`/weapi/`、路由、字段与重试
-- [163key](docs/163key.md)：文件标签元数据解密
-- [开发](docs/development.md)：本地检查与构建
+- [Guide](docs/guide.md): methods, configuration, errors, cookies and caveats
+- [Protocol](docs/protocol.md): `/weapi/`, routes, fields and retries
+- [163key](docs/163key.md): file-tag metadata decryption
+- [Development](docs/development.md): local checks and builds
 
-## 许可证
+These documents are currently written in Chinese.
 
-MIT，见 [LICENSE](LICENSE)。
+## License
+
+MIT. See [LICENSE](LICENSE).
