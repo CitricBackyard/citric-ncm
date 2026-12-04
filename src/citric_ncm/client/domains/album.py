@@ -10,6 +10,7 @@ from ...errors import NcmError, NcmNotFoundError
 from ...types import Album, AlbumResult, AlbumStatsResult, Song
 from .._helpers import _dict_entries, _numeric_id, _page
 from .._protocol import _ClientProtocol
+from .._routes import ALBUM_DETAIL, ALBUM_DYNAMIC
 
 
 class AlbumApi:
@@ -23,7 +24,7 @@ class AlbumApi:
 
         numeric_id = _numeric_id(album_id, name="album_id")
         body = await self._client.request(
-            "/api/album/detail/dynamic",
+            ALBUM_DYNAMIC,
             {"id": numeric_id},
         )
         return cast("AlbumStatsResult", body)
@@ -40,7 +41,7 @@ class AlbumApi:
         numeric_id = _numeric_id(album_id, name="album_id")
         limit = _track_limit(track_limit)
         offset = _offset(track_offset, name="track_offset")
-        route = f"/api/v1/album/{numeric_id}"
+        route = ALBUM_DETAIL.format(album_id=numeric_id)
         try:
             body = await self._client.request(route, {})
         except NcmError as exc:

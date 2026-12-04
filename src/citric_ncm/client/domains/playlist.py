@@ -20,6 +20,14 @@ from ...types import (
 )
 from .._helpers import _SONG_BATCH, _dict_entries, _numeric_id, _page
 from .._protocol import _ClientProtocol
+from .._routes import (
+    PLAYLIST_CATEGORIES,
+    PLAYLIST_DETAIL,
+    PLAYLIST_DYNAMIC,
+    PLAYLIST_HIGH_QUALITY,
+    PLAYLIST_TAGS,
+    SONG_DETAIL,
+)
 
 
 class PlaylistApi:
@@ -44,7 +52,7 @@ class PlaylistApi:
         numeric_id = _numeric_id(playlist_id, name="playlist_id")
         limit = _track_limit(track_limit)
         offset = _offset(track_offset, name="track_offset")
-        route = "/api/v6/playlist/detail"
+        route = PLAYLIST_DETAIL
         try:
             body = await self._client.request(route, {"id": str(numeric_id), "n": 100000, "s": 8})
         except NcmError as exc:
@@ -79,7 +87,7 @@ class PlaylistApi:
         for start in range(0, len(song_ids), _SONG_BATCH):
             chunk = song_ids[start : start + _SONG_BATCH]
             body = await self._client.request(
-                "/api/v3/song/detail",
+                SONG_DETAIL,
                 {"c": json.dumps([{"id": song_id} for song_id in chunk])},
             )
             for entry in _dict_entries(body, "songs"):
@@ -91,7 +99,7 @@ class PlaylistApi:
     async def tags(self) -> PlaylistTagsResult:
         """歌单标签与分类。"""
 
-        body = await self._client.request("/api/playlist/tags", {})
+        body = await self._client.request(PLAYLIST_TAGS, {})
         return cast("PlaylistTagsResult", body)
 
     async def stats(self, playlist_id: int | str) -> PlaylistStatsResult:
@@ -99,7 +107,7 @@ class PlaylistApi:
 
         numeric_id = _numeric_id(playlist_id, name="playlist_id")
         body = await self._client.request(
-            "/api/playlist/detail/dynamic",
+            PLAYLIST_DYNAMIC,
             {"id": numeric_id},
         )
         return cast("PlaylistStatsResult", body)
@@ -107,7 +115,7 @@ class PlaylistApi:
     async def categories(self) -> PlaylistCategoriesResult:
         """歌单分类页：分类横幅、推荐歌单、歌单 id 与精品歌单入口。"""
 
-        body = await self._client.request("/api/playlist/category/list", {})
+        body = await self._client.request(PLAYLIST_CATEGORIES, {})
         return cast("PlaylistCategoriesResult", body)
 
     async def high_quality(
@@ -122,7 +130,7 @@ class PlaylistApi:
         count = _limit(limit)
         stamp = _offset(last_timestamp, name="last_timestamp")
         body = await self._client.request(
-            "/api/playlist/highquality/list",
+            PLAYLIST_HIGH_QUALITY,
             {"cat": category, "limit": count, "lasttime": stamp},
         )
         return cast("HighQualityPlaylistsResult", body)

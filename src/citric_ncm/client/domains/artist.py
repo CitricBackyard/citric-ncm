@@ -9,6 +9,7 @@ from ..._validation import offset as _offset
 from ...types import ArtistSongsLegacyResult, ArtistSongsResult
 from .._helpers import _numeric_id
 from .._protocol import _ClientProtocol
+from .._routes import ARTIST_SONGS, ARTIST_SONGS_LEGACY
 
 
 class ArtistApi:
@@ -30,7 +31,7 @@ class ArtistApi:
         count = _limit(limit)
         start = _offset(offset)
         body = await self._client.request(
-            "/api/v2/artist/songs",
+            ARTIST_SONGS,
             {"id": str(numeric_id), "limit": count, "offset": start},
         )
         return cast("ArtistSongsResult", body)
@@ -48,7 +49,7 @@ class ArtistApi:
         count = _limit(limit)
         start = _offset(offset)
         body = await self._client.request(
-            "/api/v1/artist/songs",
+            ARTIST_SONGS_LEGACY,
             {"id": str(numeric_id), "limit": count, "offset": start},
         )
         return cast("ArtistSongsLegacyResult", body)

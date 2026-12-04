@@ -9,6 +9,7 @@ from ...errors import NcmNotFoundError, NcmResponseError
 from ...types import Lyrics, Song, SongChorusResult, SongURL, WordLyrics
 from .._helpers import _dict_entries, _lyric_text, _numeric_id
 from .._protocol import _ClientProtocol
+from .._routes import SONG_CHORUS, SONG_DETAIL, SONG_LYRICS, SONG_URL, SONG_WORD_LYRICS
 
 _SONG_LEVELS = frozenset({"standard", "higher", "exhigh", "lossless", "hires", "jyeffect", "sky", "jymaster"})
 
@@ -23,7 +24,7 @@ class SongApi:
         """歌曲详情（完整原始条目）。"""
 
         numeric_id = _numeric_id(song_id, name="song_id")
-        route = "/api/v3/song/detail"
+        route = SONG_DETAIL
         body = await self._client.request(route, {"c": json.dumps([{"id": numeric_id}])})
         songs = _dict_entries(body, "songs")
         if not songs:
@@ -35,7 +36,7 @@ class SongApi:
 
         numeric_id = _numeric_id(song_id, name="song_id")
         body = await self._client.request(
-            "/api/song/lyric",
+            SONG_LYRICS,
             {"id": str(numeric_id), "lv": -1, "kv": -1, "tv": -1, "rv": -1},
         )
         return Lyrics(
@@ -54,7 +55,7 @@ class SongApi:
 
         numeric_id = _numeric_id(song_id, name="song_id")
         body = await self._client.request(
-            "/api/song/lyric/v1",
+            SONG_WORD_LYRICS,
             {
                 "id": str(numeric_id),
                 "cp": False,
@@ -82,7 +83,7 @@ class SongApi:
 
         numeric_id = _numeric_id(song_id, name="song_id")
         body = await self._client.request(
-            "/api/song/chorus",
+            SONG_CHORUS,
             {"ids": f"[{numeric_id}]"},
         )
         return cast("SongChorusResult", body)
@@ -108,7 +109,7 @@ class SongApi:
             raise ValueError(f"level must be one of {allowed}, got {level!r}")
 
         numeric_id = _numeric_id(song_id, name="song_id")
-        route = "/api/song/enhance/player/url/v1"
+        route = SONG_URL
         body = await self._client.request(
             route,
             {"ids": f"[{numeric_id}]", "level": normalized_level, "encodeType": "flac"},

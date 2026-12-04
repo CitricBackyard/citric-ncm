@@ -7,6 +7,7 @@ from typing import cast
 from ...types import TokenRefreshResult
 from .._helpers import COOKIE_DOMAIN
 from .._protocol import _ClientProtocol
+from .._routes import AUTH_TOKEN_REFRESH
 
 _DEFAULT_OS = "pc"
 _DEFAULT_APPVER = "2.10.13"
@@ -29,5 +30,5 @@ class AuthApi:
         for name, value in (("os", _DEFAULT_OS), ("appver", _DEFAULT_APPVER)):
             if not cookies.get(name):
                 cookies.set(name, value, domain=COOKIE_DOMAIN)
-        body = await self._client.request("/api/login/token/refresh", {})
+        body = await self._client.request(AUTH_TOKEN_REFRESH, {})
         return cast("TokenRefreshResult", body)

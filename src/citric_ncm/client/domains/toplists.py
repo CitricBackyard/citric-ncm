@@ -6,6 +6,7 @@ from typing import cast
 
 from ...types import ToplistsGroupsResult, ToplistsResult
 from .._protocol import _ClientProtocol
+from .._routes import TOPLISTS, TOPLISTS_GROUPS
 
 
 class ToplistsApi:
@@ -17,11 +18,11 @@ class ToplistsApi:
     async def get(self) -> ToplistsResult:
         """所有排行榜（接口原始响应）。"""
 
-        body = await self._client.request("/api/toplist", {})
+        body = await self._client.request(TOPLISTS, {})
         return cast("ToplistsResult", body)
 
     async def groups(self) -> ToplistsGroupsResult:
         """按分类分组的榜单聚合，含榜单曲目与排名。"""
 
-        body = await self._client.request("/api/toplist/detail/v2", {})
+        body = await self._client.request(TOPLISTS_GROUPS, {})
         return cast("ToplistsGroupsResult", body)

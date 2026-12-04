@@ -20,6 +20,12 @@ from ...types import (
 )
 from .._helpers import _SEARCH_SPECS, _dict_entries
 from .._protocol import _ClientProtocol
+from .._routes import (
+    SEARCH_CHARTS,
+    SEARCH_CLOUD,
+    SEARCH_DEFAULT_KEYWORD,
+    SEARCH_SUGGESTIONS,
+)
 
 
 class SearchApi:
@@ -40,7 +46,7 @@ class SearchApi:
         count = _limit(limit)
         start = _offset(offset)
         body = await self._client.request(
-            "/api/cloudsearch/pc",
+            SEARCH_CLOUD,
             {
                 "s": keywords,
                 "type": spec.type_value,
@@ -129,7 +135,7 @@ class SearchApi:
     async def default_keyword(self) -> SearchDefaultKeywordResult:
         """搜索框的默认词 / 热词，返回 ``refreshTime`` 与 ``keywords``。"""
 
-        route = "/api/search/default/keyword/get"
+        route = SEARCH_DEFAULT_KEYWORD
         body = await self._client.request(route, {})
         data = body.get("data")
         if not isinstance(data, dict):
@@ -139,7 +145,7 @@ class SearchApi:
     async def suggestions(self, keyword: str) -> SearchSuggestResult:
         """搜索联想，返回 ``suggests`` / ``recs`` 等原始字段。"""
 
-        route = "/api/search/pc/suggest/keyword/get"
+        route = SEARCH_SUGGESTIONS
         body = await self._client.request(route, {"keyword": keyword})
         data = body.get("data")
         if not isinstance(data, dict):
@@ -149,5 +155,5 @@ class SearchApi:
     async def charts(self) -> SearchChartsResult:
         """搜索页榜单入口与热词。"""
 
-        body = await self._client.request("/api/search/pc/chart/list", {})
+        body = await self._client.request(SEARCH_CHARTS, {})
         return cast("SearchChartsResult", body)

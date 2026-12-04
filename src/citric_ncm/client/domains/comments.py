@@ -9,6 +9,7 @@ from ..._validation import offset as _offset
 from ...types import CommentCarouselResult, CommentsResult, CommentType
 from .._helpers import _COMMENT_TYPES, _dict_entries, _normalise_type, _numeric_id
 from .._protocol import _ClientProtocol
+from .._routes import COMMENTS_CAROUSEL, COMMENTS_HOT, COMMENTS_LATEST
 
 
 class CommentsApi:
@@ -32,7 +33,7 @@ class CommentsApi:
         numeric_id = _numeric_id(song_id, name="song_id")
         start = _offset(cursor, name="cursor")
         body = await self._client.request(
-            "/api/comment/pc/song/mode/initial/carousel",
+            COMMENTS_CAROUSEL,
             {"songId": numeric_id, "cursor": start},
         )
         return cast("CommentCarouselResult", body)
@@ -56,11 +57,11 @@ class CommentsApi:
         start = _offset(offset)
 
         hot_body = await self._client.request(
-            f"/api/v1/resource/hotcomments/{rid}",
+            COMMENTS_HOT.format(rid=rid),
             {"rid": numeric_id, "limit": count, "offset": start},
         )
         latest_body = await self._client.request(
-            f"/api/v1/resource/comments/{rid}",
+            COMMENTS_LATEST.format(rid=rid),
             {"rid": numeric_id, "limit": count, "offset": start},
         )
         hot = _dict_entries(hot_body, "hotComments")
