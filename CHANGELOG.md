@@ -13,6 +13,9 @@ All notable changes to this project are documented here. The format follows
   `/api/song/lyric/v1` and returns the new `WordLyrics` type. The
   `word_by_word` flag and the combined `raw_v1`/`yrc` fields on `Lyrics` were
   removed. This is an alpha version and is not tagged.
+- Normalized version-suffixed method names: `artist.songs()` now uses the v2
+  endpoint, `artist.songs_legacy()` keeps v1, and `toplists.grouped()` replaces
+  `toplists.v2()`. Corresponding result types dropped their version suffixes.
 
 ## [0.1.0] - 2026-12-05
 

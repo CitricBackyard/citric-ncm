@@ -81,11 +81,11 @@ AES 使用 PKCS#7 补位，块对齐时补一整块。
 | `song.url` | `/api/song/enhance/player/url/v1` |
 | `playlist.get` | `/api/v6/playlist/detail` + `/api/v3/song/detail` |
 | `album.get` | `/api/v1/album/<id>` |
-| `artist.songs` | `/api/v1/artist/songs` |
-| `artist.songs_v2` | `/api/v2/artist/songs` |
+| `artist.songs` | `/api/v2/artist/songs` |
+| `artist.songs_legacy` | `/api/v1/artist/songs` |
 | `comments.get` | `/api/v1/resource/hotcomments/<rid>`、`/api/v1/resource/comments/<rid>` |
 | `toplists.get` | `/api/toplist` |
-| `toplists.v2` | `/api/toplist/detail/v2` |
+| `toplists.grouped` | `/api/toplist/detail/v2` |
 | `playlist.categories` | `/api/playlist/category/list` |
 | `playlist.high_quality` | `/api/playlist/highquality/list` |
 | `discovery.private_radio` | `/api/v1/radio/get` |

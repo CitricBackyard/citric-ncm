@@ -13,7 +13,7 @@ NetEase 的接口返回 JSON，字段会随路由与客户端版本变化。这�
 from __future__ import annotations
 
 from .album import AlbumResult
-from .artist import ArtistSongsResult, ArtistSongsV2Result
+from .artist import ArtistSongsLegacyResult, ArtistSongsResult
 from .auth import TokenRefreshResult
 from .comments import CommentsResult, CommentType
 from .common import (
@@ -65,12 +65,12 @@ from .search import (
 )
 from .song import Lyrics, WordLyrics
 from .toplists import (
+    ToplistGroup,
+    ToplistGroupItem,
+    ToplistGroupRank,
+    ToplistGroupTrack,
+    ToplistsGroupedResult,
     ToplistsResult,
-    ToplistsV2Result,
-    ToplistV2Group,
-    ToplistV2Item,
-    ToplistV2Rank,
-    ToplistV2Track,
 )
 
 __all__ = [
@@ -80,8 +80,8 @@ __all__ = [
     "AlbumSearchResult",
     "Artist",
     "ArtistSearchResult",
+    "ArtistSongsLegacyResult",
     "ArtistSongsResult",
-    "ArtistSongsV2Result",
     "ArtistToplist",
     "Comment",
     "CommentType",
@@ -116,12 +116,12 @@ __all__ = [
     "SongURL",
     "TokenRefreshResult",
     "Toplist",
-    "ToplistV2Group",
-    "ToplistV2Item",
-    "ToplistV2Rank",
-    "ToplistV2Track",
+    "ToplistGroup",
+    "ToplistGroupItem",
+    "ToplistGroupRank",
+    "ToplistGroupTrack",
+    "ToplistsGroupedResult",
     "ToplistsResult",
-    "ToplistsV2Result",
     "TrackId",
     "User",
     "WordLyrics",

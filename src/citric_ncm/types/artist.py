@@ -6,11 +6,11 @@ from typing import TypedDict
 
 from .common import Song
 
-__all__ = ["ArtistSongsResult", "ArtistSongsV2Result"]
+__all__ = ["ArtistSongsLegacyResult", "ArtistSongsResult"]
 
 
 class ArtistSongsResult(TypedDict, total=False):
-    """``client.artist.songs()`` 的返回。"""
+    """``client.artist.songs()``（v2 接口）的返回。"""
 
     songs: list[Song]
     total: int
@@ -18,8 +18,8 @@ class ArtistSongsResult(TypedDict, total=False):
     code: int
 
 
-class ArtistSongsV2Result(TypedDict, total=False):
-    """``client.artist.songs_v2()`` 的返回。"""
+class ArtistSongsLegacyResult(TypedDict, total=False):
+    """``client.artist.songs_legacy()``（v1 接口）的返回。"""
 
     songs: list[Song]
     total: int

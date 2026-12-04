@@ -382,20 +382,20 @@ async def test_artist_songs_returns_the_raw_body() -> None:
 
     assert result is body
     assert client.calls[0] == (
-        "/api/v1/artist/songs",
+        "/api/v2/artist/songs",
         {"id": "1001", "limit": 5, "offset": 2},
     )
 
 
-async def test_artist_songs_v2_returns_the_raw_body() -> None:
+async def test_artist_songs_legacy_returns_the_raw_body() -> None:
     body = {"songs": [{"id": 1, "name": "x"}], "total": 1, "more": False}
     client = _ReplayClient(body)
 
-    result = await client.artist.songs_v2(1001, limit=5, offset=2)
+    result = await client.artist.songs_legacy(1001, limit=5, offset=2)
 
     assert result is body
     assert client.calls[0] == (
-        "/api/v2/artist/songs",
+        "/api/v1/artist/songs",
         {"id": "1001", "limit": 5, "offset": 2},
     )
 
@@ -480,11 +480,11 @@ async def test_toplists_returns_the_raw_body() -> None:
     assert result is body
 
 
-async def test_toplists_v2_returns_the_raw_body() -> None:
+async def test_toplists_grouped_returns_the_raw_body() -> None:
     body = {"code": 200, "data": [{"name": "榜单推荐", "list": [{"id": 1}]}]}
     client = _ReplayClient(body)
 
-    result = await client.toplists.v2()
+    result = await client.toplists.grouped()
 
     assert result is body
     assert client.calls[0] == ("/api/toplist/detail/v2", {})

@@ -179,10 +179,13 @@ async def test_new_content_endpoints() -> None:
         suggestions = await client.search.suggestions("test")
         assert suggestions["suggests"]
 
-        artist = await client.artist.songs_v2(LIVE_ARTIST_ID, limit=1)
+        artist = await client.artist.songs(LIVE_ARTIST_ID, limit=1)
         assert artist["songs"]
 
-        charts = await client.toplists.v2()
+        artist_legacy = await client.artist.songs_legacy(LIVE_ARTIST_ID, limit=1)
+        assert artist_legacy["songs"]
+
+        charts = await client.toplists.grouped()
         assert charts["data"]
 
         categories = await client.playlist.categories()

@@ -7,12 +7,12 @@ from typing import TypedDict
 from .common import ArtistToplist, Toplist
 
 __all__ = [
-    "ToplistV2Group",
-    "ToplistV2Item",
-    "ToplistV2Rank",
-    "ToplistV2Track",
+    "ToplistGroup",
+    "ToplistGroupItem",
+    "ToplistGroupRank",
+    "ToplistGroupTrack",
+    "ToplistsGroupedResult",
     "ToplistsResult",
-    "ToplistsV2Result",
 ]
 
 
@@ -24,12 +24,12 @@ class ToplistsResult(TypedDict, total=False):
     code: int
 
 
-class ToplistV2Track(TypedDict, total=False):
+class ToplistGroupTrack(TypedDict, total=False):
     first: str
     second: str
 
 
-class ToplistV2Rank(TypedDict, total=False):
+class ToplistGroupRank(TypedDict, total=False):
     trackId: int
     itemId: int | None
     itemName: str | None
@@ -40,7 +40,7 @@ class ToplistV2Rank(TypedDict, total=False):
     coverImgUrl: str
 
 
-class ToplistV2Item(TypedDict, total=False):
+class ToplistGroupItem(TypedDict, total=False):
     name: str
     nameShowStyle: str
     updateFrequency: str
@@ -51,23 +51,23 @@ class ToplistV2Item(TypedDict, total=False):
     targetType: str
     id: int
     logName: str | None
-    tracks: list[ToplistV2Track]
-    trackRankList: list[ToplistV2Rank]
+    tracks: list[ToplistGroupTrack]
+    trackRankList: list[ToplistGroupRank]
 
 
-class ToplistV2Group(TypedDict, total=False):
+class ToplistGroup(TypedDict, total=False):
     name: str
     categoryCode: str
     displayType: str
     frontDisplayType: str
     targetUrl: str | None
-    list: list[ToplistV2Item]
+    list: list[ToplistGroupItem]
 
 
-class ToplistsV2Result(TypedDict, total=False):
-    """``client.toplists.v2()`` 的返回。"""
+class ToplistsGroupedResult(TypedDict, total=False):
+    """``client.toplists.grouped()`` 的返回。"""
 
     code: int
     msg: str
     message: str
-    data: list[ToplistV2Group]
+    data: list[ToplistGroup]

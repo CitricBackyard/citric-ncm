@@ -58,10 +58,11 @@ def test_client_exposes_domain_namespaces() -> None:
 def test_types_module_is_exported() -> None:
     assert citric_ncm.types is not None
     assert citric_ncm.types.Song is not None
-    assert citric_ncm.types.ArtistSongsV2Result is not None
+    assert citric_ncm.types.ArtistSongsLegacyResult is not None
+    assert citric_ncm.types.ArtistSongsResult is not None
     assert citric_ncm.types.SearchDefaultKeywordResult is not None
     assert citric_ncm.types.SearchSuggestResult is not None
-    assert citric_ncm.types.ToplistsV2Result is not None
+    assert citric_ncm.types.ToplistsGroupedResult is not None
     assert citric_ncm.types.PlaylistCategoriesResult is not None
     assert citric_ncm.types.HighQualityPlaylistsResult is not None
     assert citric_ncm.types.PrivateRadioResult is not None
