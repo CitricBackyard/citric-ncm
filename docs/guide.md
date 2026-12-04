@@ -145,6 +145,10 @@ asyncio.run(main())
 优先级：`NcmClient(cookies=...)` > `NcmConfig(cookies=...)`。库不读取也不写入任何
 用户目录；`__csrf` 会自动塞进每次请求的 `csrf_token`。
 
+客户端不会主动续期 `MUSIC_U`，也不解析 cookie 的过期时间；响应里的 `Set-Cookie` 会
+合并进内存，但登录态到期后需要重新登录。NetEase 的 `/weapi/login/token/refresh`
+可以续期，主包目前没有封装这个调用。
+
 匿名态下搜索、详情、歌词、歌单、专辑、评论、排行榜、播客与节目通常可用；个别资源仍可能受风控
 或版权策略影响。付费 / 会员歌曲的直链需要登录态，匿名请求的 `url` 是 `None`，属于
 接口正常行为。
