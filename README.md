@@ -87,7 +87,10 @@ asyncio.run(main())
 | `tools.recommended_playlists` | 推荐歌单 |
 | `tools.new_songs` | 推荐新歌 |
 
-另外还导出 `NcmClient`、`NcmConfig`、`NcmError` 家族与底层的 `encrypt`。
+另外还导出 `NcmClient`、`NcmConfig`、`NcmError` 家族与底层的 `encrypt`。投影函数
+`song_summary` / `album_summary` / `artist_summary` / `playlist_summary` / `mv_summary` /
+`comment_summary` 也可以单独使用（对原始 JSON 做同样的裁剪）；`SEARCH_TYPES` 与
+`COMMENT_KINDS` 是对应接口的常量映射。
 
 `track_limit` 在歌单与专辑上同一套约定：`None` 走默认（歌单是配置里的
 `max_playlist_tracks`，专辑是全部），`0` 只要元信息不列曲目，正数是上限，负数报
@@ -156,7 +159,7 @@ async def fetch() -> None:
     async with client:
         await tools.song_url(client, song_id=1)
 
-    saved = client.cookie_snapshot()  # 交给 keyring / 加密存储 / 环境变量
+    saved = client.cookie_snapshot()  # 由调用方自己保管
     print(sorted(saved))
 
 

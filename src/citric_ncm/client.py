@@ -186,13 +186,14 @@ class NcmClient:
 
         url = f"{DOMAIN}/weapi/{_route_path(route)}"
         payload = dict(data or {})
-        payload["csrf_token"] = self._csrf
 
         # 风控（-462）与传输层失败各有一份重试额度：-462 可能粘一阵，要退避得久；
         # 连接抖动则是一过性的，短退避就够，两者不该互相挤占次数。
         risk_left = self.config.max_retries
         transport_left = self.config.transport_retries
         while True:
+            # 每次尝试都重新取 csrf：响应里的 Set-Cookie 可能已经换了一个。
+            payload["csrf_token"] = self._csrf
             try:
                 async with self._limiter:
                     body = await self._post_once(url, route, payload)

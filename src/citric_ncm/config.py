@@ -17,14 +17,24 @@ from ._internal import resolve_timezone
 __all__ = ["NcmConfig"]
 
 
-def _at_least(name: str, value: float, minimum: float) -> None:
-    """要求 ``value >= minimum``，并在报错里带上字段名。"""
+def _require_int(name: str, value: int, minimum: int) -> None:
+    """要求 ``value`` 是整数且 ``>= minimum``。"""
 
-    try:
-        ok = value >= minimum
-    except TypeError as exc:  # 传了字符串 / None 之类
-        raise TypeError(f"{name} must be a number, got {value!r}") from exc
-    if not ok:
+    if isinstance(value, bool) or not isinstance(value, int):
+        raise TypeError(f"{name} must be an int, got {value!r}")
+    if value < minimum:
+        raise ValueError(f"{name} must be >= {minimum}, got {value!r}")
+
+
+def _require_number(name: str, value: float, minimum: float, *, exclusive: bool = False) -> None:
+    """要求 ``value`` 是数字且 ``>= minimum``（``exclusive`` 时严格大于）。"""
+
+    if isinstance(value, bool) or not isinstance(value, (int, float)):
+        raise TypeError(f"{name} must be a number, got {value!r}")
+    if exclusive:
+        if value <= minimum:
+            raise ValueError(f"{name} must be > {minimum}, got {value!r}")
+    elif value < minimum:
         raise ValueError(f"{name} must be >= {minimum}, got {value!r}")
 
 
@@ -81,22 +91,20 @@ class NcmConfig:
 
     # ---- 凭据 ------------------------------------------------------------ #
 
-    cookies: dict[str, str] = field(default_factory=dict)
-    """初始 cookie（例如手动粘进来的登录态）。"""
+    cookies: dict[str, str] = field(default_factory=dict, repr=False)
+    """初始 cookie（例如手动粘进来的登录态）。``repr`` 里不显示，避免把登录态打进日志。"""
 
     def __post_init__(self) -> None:
-        _at_least("default_limit", self.default_limit, 1)
-        _at_least("max_desc_chars", self.max_desc_chars, 0)
-        _at_least("max_playlist_tracks", self.max_playlist_tracks, 0)
-        _at_least("default_comment_limit", self.default_comment_limit, 1)
-        _at_least("timeout", self.timeout, 0)
-        if self.timeout <= 0:
-            raise ValueError(f"timeout must be > 0, got {self.timeout!r}")
-        _at_least("min_request_interval", self.min_request_interval, 0)
-        _at_least("max_retries", self.max_retries, 0)
-        _at_least("retry_backoff", self.retry_backoff, 0)
-        _at_least("transport_retries", self.transport_retries, 0)
-        _at_least("transport_backoff", self.transport_backoff, 0)
+        _require_int("default_limit", self.default_limit, 1)
+        _require_int("max_desc_chars", self.max_desc_chars, 0)
+        _require_int("max_playlist_tracks", self.max_playlist_tracks, 0)
+        _require_int("default_comment_limit", self.default_comment_limit, 1)
+        _require_number("timeout", self.timeout, 0, exclusive=True)
+        _require_number("min_request_interval", self.min_request_interval, 0)
+        _require_int("max_retries", self.max_retries, 0)
+        _require_number("retry_backoff", self.retry_backoff, 0)
+        _require_int("transport_retries", self.transport_retries, 0)
+        _require_number("transport_backoff", self.transport_backoff, 0)
 
         if not isinstance(self.impersonate, str):
             raise TypeError(f"impersonate must be a string, got {self.impersonate!r}")

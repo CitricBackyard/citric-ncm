@@ -139,6 +139,17 @@ def test_comment_summary_truncates_long_content() -> None:
     assert "truncated" in summary["content"]
 
 
+def test_comment_time_prefers_the_timestamp_over_the_server_string() -> None:
+    """``timeStr`` 是服务端按自己的时区渲染的；有时就按 display_timezone 算。"""
+
+    summary = comment_summary(
+        {"time": 1755532800000, "timeStr": "1999-01-01", "content": "x"},
+        tz=ZoneInfo("UTC"),
+    )
+
+    assert summary["time"] == "2025-08-18"
+
+
 # --------------------------------------------------------------------------- #
 # 搜索
 # --------------------------------------------------------------------------- #
@@ -385,6 +396,15 @@ async def test_album_detail() -> None:
     assert fake.calls[0][0] == "/api/v1/album/123456"
 
 
+@pytest.mark.parametrize("album", [{}, {"id": None, "name": ""}])
+async def test_album_detail_rejects_empty_shell(album: dict[str, Any]) -> None:
+    """回归：接口可能回 200 加一个空壳，不能当成"成功但没曲目"。"""
+
+    fake = _FakeClient({"code": 200, "album": album, "songs": []})
+    with pytest.raises(NcmNotFoundError, match=r"album .* not found"):
+        await album_detail(fake, album_id="1")
+
+
 async def test_album_detail_respects_track_limit() -> None:
     fake = _FakeClient(
         {
@@ -529,6 +549,16 @@ async def test_comments_rid_prefix_per_kind(kind: str, prefix: str) -> None:
     assert fake.calls[0][0].endswith(f"{prefix}7")
 
 
+async def test_comments_normalises_kind() -> None:
+    """和 search 的 type 一样，大小写与首尾空格不该决定成败。"""
+
+    fake = _FakeClient({"code": 200, "hotComments": []}, {"code": 200, "comments": []})
+    result = await comments(fake, resource_id="7", kind=" Song ")
+
+    assert result["kind"] == "song"
+    assert fake.calls[0][0].endswith("R_SO_4_7")
+
+
 async def test_comments_rejects_bad_kind() -> None:
     fake = _FakeClient({"code": 200})
     with pytest.raises(ValueError, match="kind must be one of"):
@@ -583,7 +613,15 @@ async def test_recommended_playlists_casts_float_play_count() -> None:
     fake = _FakeClient(
         {
             "code": 200,
-            "result": [{"id": 1, "name": "歌单", "trackCount": 228, "playCount": 63546288.0}],
+            "result": [
+                {
+                    "id": 1,
+                    "name": "歌单",
+                    "trackCount": 228,
+                    "playCount": 63546288.0,
+                    "picUrl": "https://example.com/cover.jpg",
+                }
+            ],
         }
     )
 
@@ -591,6 +629,7 @@ async def test_recommended_playlists_casts_float_play_count() -> None:
 
     assert result["items"][0]["play_count"] == 63546288
     assert isinstance(result["items"][0]["play_count"], int)
+    assert result["items"][0]["cover"] == "https://example.com/cover.jpg"
 
 
 async def test_new_songs_unwraps_and_reads_old_format() -> None:

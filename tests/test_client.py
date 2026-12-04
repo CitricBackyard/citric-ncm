@@ -252,6 +252,28 @@ async def test_risk_control_462_gives_up_after_max_retries(
     assert calls == 3, "max_retries=2 时总共应请求 3 次（首发 + 2 次重试）"
 
 
+async def test_retry_refreshes_the_csrf_token(monkeypatch: pytest.MonkeyPatch) -> None:
+    """重试前要重新读 cookie：响应可能已经换了 __csrf。"""
+
+    monkeypatch.setattr("citric_ncm.client.asyncio.sleep", _no_sleep)
+
+    seen: list[str] = []
+    client = NcmClient(
+        NcmConfig(min_request_interval=0, max_retries=1, retry_backoff=0),
+        cookies={"__csrf": "old"},
+    )
+
+    async def fake_post(url: str, route: str, payload: dict[str, Any]) -> dict[str, Any]:
+        seen.append(payload["csrf_token"])
+        client.cookies["__csrf"] = "new"
+        return {"code": -462} if len(seen) == 1 else {"code": 200}
+
+    monkeypatch.setattr(client, "_post_once", fake_post)
+
+    assert await client.request("/api/x") == {"code": 200}
+    assert seen == ["old", "new"]
+
+
 async def test_backoff_doubles(monkeypatch: pytest.MonkeyPatch) -> None:
     slept: list[float] = []
 

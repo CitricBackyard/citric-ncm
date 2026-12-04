@@ -24,6 +24,35 @@ jobs:
         with:
           enable-cache: false
 
+      - name: Check tag matches package version
+        run: |
+          python3 - <<'PY'
+          import os
+          import re
+          import tomllib
+          from pathlib import Path
+
+          version = tomllib.loads(
+              Path("pyproject.toml").read_text(encoding="utf-8")
+          )["project"]["version"]
+          source = Path("src/citric_ncm/__init__.py").read_text(encoding="utf-8")
+          match = re.search(r'^__version__ = "([^"]+)"$', source, re.MULTILINE)
+          if match is None:
+              raise SystemExit("cannot find __version__ in src/citric_ncm/__init__.py")
+          if match.group(1) != version:
+              raise SystemExit(
+                  f"__version__ {match.group(1)!r} != pyproject version {version!r}"
+              )
+          tag = os.environ["GITHUB_REF_NAME"]
+          expected = f"v{version}"
+          if tag != expected:
+              raise SystemExit(
+                  f"tag {tag!r} does not match package version {version!r} "
+                  f"(expected {expected!r})"
+              )
+          print(f"tag and version agree: {tag}")
+          PY
+
       - name: Build
         run: uv build
 

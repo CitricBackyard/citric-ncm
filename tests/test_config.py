@@ -36,6 +36,12 @@ def test_cookies_default_is_not_shared_between_instances() -> None:
     assert second.cookies == {}
 
 
+def test_repr_does_not_expose_cookie_values() -> None:
+    text = repr(NcmConfig(cookies={"MUSIC_U": "super-secret-value"}))
+
+    assert "super-secret-value" not in text
+
+
 @pytest.mark.parametrize(
     "field",
     [
@@ -74,14 +80,20 @@ def test_rejects_zero_timeout() -> None:
         NcmConfig(timeout=0)
 
 
+@pytest.mark.parametrize("value", ["20", None, True])
+def test_rejects_non_numeric_timeout(value: object) -> None:
+    with pytest.raises(TypeError, match="timeout"):
+        cast(Any, NcmConfig)(timeout=value)
+
+
 def test_rejects_non_string_impersonate() -> None:
     with pytest.raises(TypeError, match="impersonate"):
-        NcmConfig(impersonate=123)  # ty: ignore[invalid-argument-type]
+        cast(Any, NcmConfig)(impersonate=123)
 
 
 def test_rejects_non_dict_cookies() -> None:
     with pytest.raises(TypeError, match="cookies"):
-        NcmConfig(cookies=[])  # ty: ignore[invalid-argument-type]
+        cast(Any, NcmConfig)(cookies=[])
 
 
 def test_accepts_known_timezones() -> None:
@@ -101,8 +113,7 @@ def test_rejects_non_string_timezone() -> None:
         config.__post_init__()
 
 
-def test_rejects_non_numeric_field() -> None:
-    config = NcmConfig()
-    cast(Any, config).max_retries = "2"
+@pytest.mark.parametrize("value", [2.5, True, "2", None])
+def test_rejects_non_int_counts(value: object) -> None:
     with pytest.raises(TypeError, match="max_retries"):
-        config.__post_init__()
+        cast(Any, NcmConfig)(max_retries=value)

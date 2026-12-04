@@ -52,8 +52,9 @@ behaviour is covered by unit tests with stub transports instead.
    `src/citric_ncm/__init__.py` to the same value.
 2. Move the `CHANGELOG.md` entries from Unreleased into the new version.
 3. Commit the release, then create and push a tag such as `v0.2.0`.
-4. The `Release` workflow builds the distributions, smoke-tests the wheel and
-   sdist, and publishes to PyPI through trusted publishing.
+4. The `Release` workflow refuses a tag that does not match the version,
+   builds the distributions, smoke-tests the wheel and sdist, and publishes
+   to PyPI through trusted publishing.
 
 Publishing expects a PyPI trusted publisher configured for this repository and
 the `pypi` environment in GitHub.

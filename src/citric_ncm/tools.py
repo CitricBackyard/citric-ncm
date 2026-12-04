@@ -24,8 +24,9 @@
 from __future__ import annotations
 
 import json
+from collections.abc import Callable
 from datetime import tzinfo
-from typing import Any
+from typing import Any, NamedTuple
 
 from ._internal import compact, format_timestamp, resolve_timezone, truncate
 from .client import NcmClient
@@ -53,25 +54,6 @@ __all__ = [
     "song_url",
     "toplists",
 ]
-
-#: 工具层的 type 名 -> 接口的 type 值。
-SEARCH_TYPES = {
-    "song": 1,
-    "album": 10,
-    "artist": 100,
-    "playlist": 1000,
-    "mv": 1004,
-}
-
-#: 每种类型的搜索结果在哪个字段里、计数在哪个字段里。
-#: 搜歌手时响应里是 ``artists`` / ``artistCount``，读 ``songs`` 只会得到空结果。
-_SEARCH_SHAPES = {
-    "song": ("songs", "songCount"),
-    "album": ("albums", "albumCount"),
-    "artist": ("artists", "artistCount"),
-    "playlist": ("playlists", "playlistCount"),
-    "mv": ("mvs", "mvCount"),
-}
 
 #: 网页版详情页，给调用方拼链接用。
 _WEB_URLS = {
@@ -165,24 +147,26 @@ def _int_or(value: Any) -> Any:
     return value
 
 
+def _require_int_value(value: object, *, name: str, minimum: int) -> int:
+    """要求 ``value`` 是整数且 ``>= minimum``，返回它。"""
+
+    if isinstance(value, bool) or not isinstance(value, int):
+        raise TypeError(f"{name} must be an int, got {type(value).__name__}")
+    if value < minimum:
+        raise ValueError(f"{name} must be >= {minimum}, got {value}")
+    return value
+
+
 def _limit(value: int | None, default: int, *, name: str = "limit") -> int:
     """``None`` -> 默认值；其余必须是正整数。"""
 
     if value is None:
         return default
-    if isinstance(value, bool) or not isinstance(value, int):
-        raise TypeError(f"{name} must be an int or None, got {type(value).__name__}")
-    if value < 1:
-        raise ValueError(f"{name} must be >= 1, got {value}")
-    return value
+    return _require_int_value(value, name=name, minimum=1)
 
 
 def _offset(value: int) -> int:
-    if isinstance(value, bool) or not isinstance(value, int):
-        raise TypeError(f"offset must be an int, got {type(value).__name__}")
-    if value < 0:
-        raise ValueError(f"offset must not be negative, got {value}")
-    return value
+    return _require_int_value(value, name="offset", minimum=0)
 
 
 # ---- 投影 ----------------------------------------------------------------- #
@@ -244,8 +228,16 @@ def artist_summary(artist: dict[str, Any]) -> dict[str, Any]:
     )
 
 
-def playlist_summary(playlist: dict[str, Any], max_desc_chars: int = 120) -> dict[str, Any]:
-    """歌单：``{id, 名称, 创建者, 曲目数, 播放量, 简介, 封面}``。"""
+def playlist_summary(
+    playlist: dict[str, Any],
+    max_desc_chars: int = 120,
+    *,
+    cover_field: str = "coverImgUrl",
+) -> dict[str, Any]:
+    """歌单：``{id, 名称, 创建者, 曲目数, 播放量, 简介, 封面}``。
+
+    ``cover_field`` 让调用方指定封面字段（推荐歌单用的是 ``picUrl``）。
+    """
 
     creator = playlist.get("creator") or {}
     return compact(
@@ -255,9 +247,9 @@ def playlist_summary(playlist: dict[str, Any], max_desc_chars: int = 120) -> dic
             "creator": creator.get("nickname") if isinstance(creator, dict) else None,
             "creator_id": creator.get("userId") if isinstance(creator, dict) else None,
             "track_count": playlist.get("trackCount"),
-            "play_count": playlist.get("playCount"),
+            "play_count": _int_or(playlist.get("playCount")),
             "description": truncate(str(playlist.get("description") or ""), max_desc_chars) or None,
-            "cover": playlist.get("coverImgUrl"),
+            "cover": playlist.get(cover_field) or playlist.get("coverImgUrl"),
             "url": _web_url("playlist", playlist.get("id")),
         }
     )
@@ -297,19 +289,56 @@ def comment_summary(
             "user": user.get("nickname") if isinstance(user, dict) else None,
             "user_id": user.get("userId") if isinstance(user, dict) else None,
             "content": truncate(str(comment.get("content") or ""), max_chars) or None,
-            "time": comment.get("timeStr") or _date(comment.get("time"), tz),
+            "time": _date(comment.get("time"), tz) or comment.get("timeStr"),
             "liked": comment.get("likedCount"),
             "replies": len(replied) if isinstance(replied, list) else None,
         }
     )
 
 
-#: 除歌单 / 专辑以外的搜索类型 -> 投影函数（那两种要额外传截断长度 / 时区）。
-_SEARCH_PROJECTORS = {
-    "song": song_summary,
-    "artist": artist_summary,
-    "mv": mv_summary,
+# ---- 搜索类型 ------------------------------------------------------------- #
+
+
+class _SearchSpec(NamedTuple):
+    """一种搜索类型对应的接口值、结果集合与投影方式。"""
+
+    type_value: int
+    collection: str
+    count_field: str
+    project: Callable[[dict[str, Any], NcmConfig], dict[str, Any]]
+
+
+def _search_song(entry: dict[str, Any], config: NcmConfig) -> dict[str, Any]:
+    return song_summary(entry)
+
+
+def _search_album(entry: dict[str, Any], config: NcmConfig) -> dict[str, Any]:
+    return album_summary(entry, tz=_display_tz(config))
+
+
+def _search_artist(entry: dict[str, Any], config: NcmConfig) -> dict[str, Any]:
+    return artist_summary(entry)
+
+
+def _search_playlist(entry: dict[str, Any], config: NcmConfig) -> dict[str, Any]:
+    return playlist_summary(entry, config.max_desc_chars)
+
+
+def _search_mv(entry: dict[str, Any], config: NcmConfig) -> dict[str, Any]:
+    return mv_summary(entry)
+
+
+#: 搜歌手时结果在 ``artists`` / ``artistCount``，只读 ``songs`` 会得到空列表。
+_SEARCH_SPECS: dict[str, _SearchSpec] = {
+    "song": _SearchSpec(1, "songs", "songCount", _search_song),
+    "album": _SearchSpec(10, "albums", "albumCount", _search_album),
+    "artist": _SearchSpec(100, "artists", "artistCount", _search_artist),
+    "playlist": _SearchSpec(1000, "playlists", "playlistCount", _search_playlist),
+    "mv": _SearchSpec(1004, "mvs", "mvCount", _search_mv),
 }
+
+#: 工具层的 type 名 -> 接口的 type 值。由 :data:`_SEARCH_SPECS` 派生，保持单一来源。
+SEARCH_TYPES: dict[str, int] = {key: spec.type_value for key, spec in _SEARCH_SPECS.items()}
 
 
 # ---- 接口 ----------------------------------------------------------------- #
@@ -326,9 +355,9 @@ async def search(
     """搜索歌曲 / 专辑 / 歌手 / 歌单 / MV。"""
 
     type_key = (type or "song").strip().lower()
-    type_value = SEARCH_TYPES.get(type_key)
-    if type_value is None:
-        raise ValueError(f"type must be one of {' / '.join(SEARCH_TYPES)}, got {type!r}")
+    spec = _SEARCH_SPECS.get(type_key)
+    if spec is None:
+        raise ValueError(f"type must be one of {' / '.join(_SEARCH_SPECS)}, got {type!r}")
 
     count = _limit(limit, client.config.default_limit)
     offset = _offset(offset)
@@ -336,30 +365,21 @@ async def search(
         "/api/cloudsearch/pc",
         {
             "s": keywords,
-            "type": type_value,
+            "type": spec.type_value,
             "limit": count,
             "offset": offset,
             "total": True,
         },
     )
 
-    collection, count_field = _SEARCH_SHAPES[type_key]
     result = body.get("result") or {}
-    entries = [entry for entry in (result.get(collection) or []) if isinstance(entry, dict)]
-
-    if type_key == "playlist":
-        items = [playlist_summary(entry, client.config.max_desc_chars) for entry in entries]
-    elif type_key == "album":
-        tz = _display_tz(client.config)
-        items = [album_summary(entry, tz=tz) for entry in entries]
-    else:
-        projector = _SEARCH_PROJECTORS[type_key]
-        items = [projector(entry) for entry in entries]
+    entries = [entry for entry in (result.get(spec.collection) or []) if isinstance(entry, dict)]
+    items = [spec.project(entry, client.config) for entry in entries]
 
     return {
         "keywords": keywords,
         "type": type_key,
-        "total": result.get(count_field),
+        "total": result.get(spec.count_field),
         "items": items,
     }
 
@@ -551,7 +571,7 @@ async def album_detail(
 
     body = await client.request(f"/api/v1/album/{int(album_id)}", {})
     album = body.get("album")
-    if not isinstance(album, dict):
+    if not isinstance(album, dict) or not (album.get("id") or album.get("name")):
         raise NcmNotFoundError(f"/api/v1/album/{album_id}", message=f"album {album_id} not found")
 
     songs = [s for s in (body.get("songs") or []) if isinstance(s, dict)]
@@ -570,7 +590,6 @@ async def album_detail(
         tracks.append(entry)
 
     summary = album_summary(album, tz=_display_tz(client.config))
-    summary["company"] = album.get("company") or summary.get("company")
     summary["sub_type"] = album.get("subType")
     summary["tracks_truncated"] = len(songs) > limit
     # tracks 单独补回来：compact 会把空列表吃掉，而 track_limit=0 时"一首没列"是有意的。
@@ -578,17 +597,11 @@ async def album_detail(
 
 
 def _track_limit(track_limit: int | None, *, default: int) -> int:
-    """``None`` -> 默认值；``0`` -> 不列；负数是调用方写错了。"""
+    """``None`` -> 默认值；``0`` -> 不列；负数或非整数是调用方写错了。"""
 
     if track_limit is None:
         return default
-    if isinstance(track_limit, bool) or not isinstance(track_limit, int):
-        raise TypeError(f"track_limit must be an int or None, got {type(track_limit).__name__}")
-    if track_limit < 0:
-        raise ValueError(
-            f"track_limit must not be negative, got {track_limit} (None = default, 0 = list no tracks)"
-        )
-    return track_limit
+    return _require_int_value(track_limit, name="track_limit", minimum=0)
 
 
 async def artist_songs(
@@ -633,7 +646,8 @@ async def comments(
     ``/comments`` 给按时间倒序的分页流。一次调用两边都取，省得调用方来回试。
     """
 
-    template = COMMENT_KINDS.get(kind)
+    kind_key = (kind or "song").strip().lower()
+    template = COMMENT_KINDS.get(kind_key)
     if template is None:
         raise ValueError(f"kind must be one of {' / '.join(COMMENT_KINDS)}, got {kind!r}")
 
@@ -656,7 +670,7 @@ async def comments(
 
     return {
         "resource_id": resource_id,
-        "kind": kind,
+        "kind": kind_key,
         "total": latest_body.get("total") or hot_body.get("total"),
         "offset": offset,
         "more": latest_body.get("more"),
@@ -671,21 +685,15 @@ async def toplists(client: NcmClient) -> dict[str, Any]:
     body = await client.request("/api/toplist", {})
     entries = [e for e in (body.get("list") or []) if isinstance(e, dict)]
     artist_toplist = body.get("artistToplist")
+    items: list[dict[str, Any]] = []
+    for entry in entries:
+        card = playlist_summary(entry)
+        frequency = entry.get("updateFrequency")
+        if frequency:
+            card["update_frequency"] = frequency
+        items.append(compact(card))
     return {
-        "items": [
-            compact(
-                {
-                    "id": entry.get("id"),
-                    "name": entry.get("name"),
-                    "update_frequency": entry.get("updateFrequency"),
-                    "track_count": entry.get("trackCount"),
-                    "play_count": entry.get("playCount"),
-                    "cover": entry.get("coverImgUrl"),
-                    "url": _web_url("playlist", entry.get("id")),
-                }
-            )
-            for entry in entries
-        ],
+        "items": items,
         "artist_toplist": artist_toplist.get("name") if isinstance(artist_toplist, dict) else None,
     }
 
@@ -696,21 +704,7 @@ async def recommended_playlists(client: NcmClient, *, limit: int = 10) -> dict[s
     count = _limit(limit, 10)
     body = await client.request("/api/personalized/playlist", {"limit": count, "total": True, "n": 1000})
     entries = [e for e in (body.get("result") or []) if isinstance(e, dict)]
-    return {
-        "items": [
-            compact(
-                {
-                    "id": entry.get("id"),
-                    "name": entry.get("name"),
-                    "track_count": entry.get("trackCount"),
-                    "play_count": _int_or(entry.get("playCount")),
-                    "cover": entry.get("picUrl"),
-                    "url": _web_url("playlist", entry.get("id")),
-                }
-            )
-            for entry in entries
-        ],
-    }
+    return {"items": [playlist_summary(entry, cover_field="picUrl") for entry in entries]}
 
 
 async def new_songs(client: NcmClient, *, limit: int = 10) -> dict[str, Any]:
