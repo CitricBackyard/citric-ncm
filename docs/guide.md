@@ -102,7 +102,7 @@ client = NcmClient(config)
 | `retry_backoff` | `3.0` | `-462` 退避起始值（秒），每次翻倍 |
 | `transport_retries` | `2` | 网络层重试次数 |
 | `transport_backoff` | `1.0` | 网络层退避起始值（秒），每次翻倍 |
-| `cookies` | `{}` | 初始 cookie |
+| `cookies` | `{}` | 初始 cookie jar / dict / `(name, value)` 列表 |
 
 配置在构造时校验；非法值立即抛 `ValueError` / `TypeError`。
 
@@ -123,8 +123,11 @@ client = NcmClient(config)
 
 ## cookie 与登录
 
-cookie 只存在于内存里。构造时传入，服务端下发的新字段（尤其 `NMTID`）会自动合并进
-`client.cookies`；需要持久化时取一份副本自己保存：
+cookie 只存在于内存里。`client.cookies` 是 `curl_cffi.Cookies`，底层是
+`http.cookiejar.CookieJar`，会保留 domain / path / secure / expires 等属性。
+构造时可以直接传 dict，也可以传 `Cookies`、`CookieJar` 或 `(name, value)` 列表。
+纯 dict / 列表会挂到默认域 `.music.163.com`；带属性的对象原样保留。服务端下发的
+`Set-Cookie` 由底层 jar 自动维护。需要持久化时取一份带属性的副本：
 
 ```python
 import asyncio
@@ -137,8 +140,9 @@ async def main() -> None:
     async with client:
         await client.song.url(1)
 
-    saved = client.cookie_snapshot()  # 由调用方自己保管
-    print(sorted(saved))
+    saved = client.cookie_snapshot()  # Cookies 副本，属性保留
+    print(sorted(saved))  # 只打印名字，不打印值
+    print(saved.get_dict())  # 需要 name/value 视图时；会丢属性
 
 
 asyncio.run(main())
@@ -147,10 +151,9 @@ asyncio.run(main())
 优先级：`NcmClient(cookies=...)` > `NcmConfig(cookies=...)`。库不读取也不写入任何
 用户目录；`__csrf` 会自动塞进每次请求的 `csrf_token`。
 
-客户端不会主动续期 `MUSIC_U`，也不解析 cookie 的过期时间；响应里的 `Set-Cookie` 会
-合并进内存。登录态需要续期时调用 `client.auth.refresh()`：它会补上缺失的
-`os=pc` / `appver=2.10.13`，调用 `/weapi/login/token/refresh`，并吸收新的
-`MUSIC_U` / `__csrf`。没有登录 cookie 时这个调用会失败。
+客户端不会主动续期 `MUSIC_U`；登录态需要续期时调用 `client.auth.refresh()`：它会补上
+缺失的 `os=pc` / `appver=2.10.13`，调用 `/weapi/login/token/refresh`，并把新的
+`MUSIC_U` / `__csrf` 写回同一个 cookie jar。没有登录 cookie 时这个调用会失败。
 
 匿名态下搜索、详情、歌词、歌单、专辑、评论、排行榜、播客与节目通常可用；个别资源仍可能受风控
 或版权策略影响。付费 / 会员歌曲的直链需要登录态，匿名请求的 `url` 是 `None`，属于

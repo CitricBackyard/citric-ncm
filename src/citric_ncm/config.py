@@ -10,6 +10,9 @@
 from __future__ import annotations
 
 from dataclasses import dataclass, field
+from http.cookiejar import CookieJar
+
+from curl_cffi.requests.cookies import Cookies, CookieTypes
 
 from ._validation import require_int, require_number
 
@@ -44,8 +47,9 @@ class NcmConfig:
     transport_backoff: float = 1.0
     """网络层重试的起始退避（秒），每次翻倍。"""
 
-    cookies: dict[str, str] = field(default_factory=dict, repr=False)
-    """初始 cookie（例如手动粘进来的登录态）。``repr`` 里不显示，避免把登录态打进日志。"""
+    cookies: CookieTypes = field(default_factory=dict, repr=False)
+    """初始 cookie。可传 ``curl_cffi.Cookies`` / ``http.cookiejar.CookieJar`` /
+    dict / ``(name, value)`` 列表；带属性的对象会原样保留。``repr`` 不打印 cookie。"""
 
     max_concurrency: int = 1
     """同时在飞的请求数上限。默认 1；大于 1 时开始时间仍受最小间隔约束。"""
@@ -61,5 +65,5 @@ class NcmConfig:
 
         if not isinstance(self.impersonate, str):
             raise TypeError(f"impersonate must be a string, got {self.impersonate!r}")
-        if not isinstance(self.cookies, dict):
-            raise TypeError(f"cookies must be a dict, got {type(self.cookies).__name__}")
+        if not isinstance(self.cookies, (Cookies, CookieJar, dict, list)):
+            raise TypeError(f"cookies must be a cookie jar, dict or list, got {type(self.cookies).__name__}")

@@ -119,13 +119,15 @@ AES 使用 PKCS#7 补位，块对齐时补一整块。
 
 ## cookie
 
-cookie 只存在内存里：
+cookie 只存在内存里，`client.cookies` 是 `curl_cffi.Cookies`：
 
-- 构造时传入的 cookie 是起点；
-- 响应里的 `Set-Cookie` 会合并进 `client.cookies`；
-- cookie jar 会把 `PATH` / `DOMAIN` 之类的**属性名**也当键暴露出来，客户端会跳过
-  这些名字，否则它们会在后续请求里被当成 cookie 发回去；
-- 需要持久化时用 `client.cookie_snapshot()` 取副本，库本身不写磁盘。
+- 构造时传入的 dict / `Cookies` / `CookieJar` / `(name, value)` 列表是起点；纯 dict
+  和列表默认挂到 `.music.163.com`，带属性的对象原样保留；
+- 响应里的 `Set-Cookie` 由底层的 `http.cookiejar.CookieJar` 维护，domain / path /
+  secure / expires 属性不会丢；
+- `client.cookie_snapshot()` 返回带属性的 jar 副本；需要 name/value 视图时用
+  `get_dict()`，但那样会丢属性；
+- 库本身不写磁盘。
 
 优先级：`NcmClient(cookies=...)` > `NcmConfig(cookies=...)`。
 

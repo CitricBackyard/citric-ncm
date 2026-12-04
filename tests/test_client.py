@@ -11,11 +11,14 @@
 from __future__ import annotations
 
 import asyncio
+from http.cookiejar import CookieJar
 from typing import Any
 
 import pytest
+from curl_cffi.requests.cookies import Cookies
 
 from citric_ncm.client import NcmClient, NcmError, NcmResponseError, NcmTransportError
+from citric_ncm.client._core import _cookie_jar
 from citric_ncm.config import NcmConfig
 
 _NO_COOKIES = object()
@@ -429,41 +432,53 @@ async def test_transport_and_risk_retries_have_separate_budgets(
 # --------------------------------------------------------------------------- #
 
 
-async def test_absorbs_set_cookie_from_response() -> None:
-    """``NMTID`` 是服务端每次下发的，要留住并在后续请求带上。"""
+async def test_session_shares_the_client_cookie_jar(monkeypatch: pytest.MonkeyPatch) -> None:
+    captured: dict[str, Any] = {}
 
-    client = _session_client(_FakeResponse({"code": 200}, cookies={"NMTID": "xyz", "__csrf": "tok"}))
+    class _Session:
+        def __init__(self, **kwargs: Any) -> None:
+            captured.update(kwargs)
 
-    await client.request("/api/x")
+        async def close(self) -> None:
+            return None
 
-    assert client.cookies == {"NMTID": "xyz", "__csrf": "tok"}
+    monkeypatch.setattr("citric_ncm.client._core.cffi_requests.AsyncSession", _Session)
+    client = NcmClient(cookies={"MUSIC_U": "secret"})
+    client._ensure_session()
 
-
-async def test_skips_set_cookie_attributes() -> None:
-    """cookie jar 会把 ``PATH`` / ``DOMAIN`` 之类也当键暴露出来，那不是 cookie。"""
-
-    client = _session_client(
-        _FakeResponse({"code": 200}, cookies={"NMTID": "xyz", "PATH": "/", "DOMAIN": "music.163.com"})
-    )
-
-    await client.request("/api/x")
-
-    assert client.cookies == {"NMTID": "xyz"}
+    assert captured["cookies"] is client.cookies.jar
+    await client.close()
 
 
-async def test_reuses_absorbed_cookies_on_the_next_request() -> None:
-    client = _session_client(_FakeResponse({"code": 200}, cookies={"NMTID": "xyz"}))
+def test_cookie_jar_inputs_are_normalised() -> None:
+    assert len(_cookie_jar(None)) == 0
 
-    await client.request("/api/x")
-    await client.request("/api/y")
+    source = CookieJar()
+    copied = _cookie_jar(source)
+    assert isinstance(copied, Cookies)
+    assert copied.jar is not source
 
-    assert client.stub.requests[1]["cookies"] == {"NMTID": "xyz"}
+
+async def test_cookie_snapshot_keeps_attributes_and_is_a_copy() -> None:
+    cookies = Cookies()
+    cookies.set("MUSIC_U", "secret", domain=".music.163.com", path="/", secure=True)
+    client = NcmClient(cookies=cookies)
+
+    snapshot = client.cookie_snapshot()
+    snapshot["MUSIC_U"] = "changed"
+
+    assert client.cookies["MUSIC_U"] == "secret"
+    cookie = next(iter(snapshot.jar))
+    assert cookie.domain == ".music.163.com"
+    assert cookie.path == "/"
+    assert cookie.secure is True
 
 
 async def test_config_cookies_are_the_starting_point() -> None:
     client = NcmClient(NcmConfig(min_request_interval=0, cookies={"MUSIC_U": "abc", "__csrf": "tok"}))
     assert client.cookies["MUSIC_U"] == "abc"
     assert client._csrf == "tok"
+    assert {cookie.domain for cookie in client.cookies.jar} == {".music.163.com"}
 
 
 async def test_explicit_cookies_win_over_config() -> None:
@@ -475,15 +490,6 @@ async def test_explicit_cookies_win_over_config() -> None:
     assert client.cookies["MUSIC_U"] == "explicit"
 
 
-async def test_cookie_snapshot_is_a_copy() -> None:
-    client = NcmClient(cookies={"MUSIC_U": "secret"})
-
-    snapshot = client.cookie_snapshot()
-    snapshot["MUSIC_U"] = "changed"
-
-    assert client.cookies["MUSIC_U"] == "secret"
-
-
 async def test_repr_does_not_leak_cookie_values() -> None:
     client = NcmClient(cookies={"MUSIC_U": "super-secret-value"})
 
@@ -491,14 +497,6 @@ async def test_repr_does_not_leak_cookie_values() -> None:
 
     assert "MUSIC_U" in text
     assert "super-secret-value" not in text
-
-
-async def test_absorb_tolerates_cookie_jar_without_items() -> None:
-    """不同版本的 cookie jar 行为不一致，别因此炸掉整个请求。"""
-
-    client = _session_client(_FakeResponse({"code": 200}, cookies=None))
-
-    assert (await client.request("/api/x"))["code"] == 200
 
 
 # --------------------------------------------------------------------------- #

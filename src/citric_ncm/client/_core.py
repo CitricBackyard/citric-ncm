@@ -5,18 +5,35 @@ from __future__ import annotations
 import asyncio
 import logging
 from collections.abc import Mapping
+from http.cookiejar import CookieJar
 from typing import Any
 
 from curl_cffi import requests as cffi_requests
+from curl_cffi.requests.cookies import Cookies, CookieTypes
 from curl_cffi.requests.exceptions import RequestException
 
 from .. import crypto
 from .._pacing import PacingLimiter
 from ..config import NcmConfig
 from ..errors import NcmError, NcmResponseError, NcmTransportError
-from ._helpers import _COOKIE_ATTRIBUTES, DOMAIN, _backoff, _route_path
+from ._helpers import COOKIE_DOMAIN, DOMAIN, _backoff, _route_path
 
 logger = logging.getLogger(__name__)
+
+
+def _cookie_jar(value: CookieTypes | None) -> Cookies:
+    """把支持的类型统一成 jar；纯 kv 挂到默认域，带属性的对象保留属性。"""
+
+    if value is None:
+        return Cookies()
+    if isinstance(value, Cookies):
+        return Cookies(value)
+    if isinstance(value, CookieJar):
+        return Cookies(Cookies(value))
+    jar = Cookies()
+    for name, cookie_value in value.items() if isinstance(value, dict) else value:
+        jar.set(str(name), str(cookie_value), domain=COOKIE_DOMAIN)
+    return jar
 
 
 class _ClientCore:
@@ -26,37 +43,43 @@ class _ClientCore:
         self,
         config: NcmConfig | None = None,
         *,
-        cookies: Mapping[str, str] | None = None,
+        cookies: CookieTypes | None = None,
     ) -> None:
         self.config = config if config is not None else NcmConfig()
-        # 优先级：显式传入 > 配置里的 cookies
-        self.cookies: dict[str, str] = {
-            **{str(k): str(v) for k, v in self.config.cookies.items()},
-            **{str(k): str(v) for k, v in (cookies or {}).items()},
-        }
+        self._cookies = _cookie_jar(self.config.cookies)
+        if cookies is not None:
+            self._cookies.update(_cookie_jar(cookies))
         self._limiter = PacingLimiter(
             self.config.min_request_interval,
             self.config.max_concurrency,
         )
         self._session: cffi_requests.AsyncSession | None = None
 
+    @property
+    def cookies(self) -> Cookies:
+        """当前 cookie jar；属性（domain/path/expiry 等）会保留。"""
+
+        return self._cookies
+
     def __repr__(self) -> str:
         return f"{type(self).__name__}(timeout={self.config.timeout!r}, cookies={sorted(self.cookies)!r})"
 
-    def cookie_snapshot(self) -> dict[str, str]:
-        """返回当前 cookie 的副本，适合交给调用方自己持久化。"""
+    def cookie_snapshot(self) -> Cookies:
+        """返回带属性的 cookie jar 副本，适合交给调用方自己持久化。"""
 
-        return dict(self.cookies)
+        return Cookies(self.cookies)
 
     # ---- 会话 ------------------------------------------------------------ #
 
     def _ensure_session(self) -> cffi_requests.AsyncSession:
         if self._session is None:
             # impersonate 打开浏览器 TLS 指纹；网易对指纹敏感，默认必须伪装。
+            # 与 session 共享同一个 CookieJar：Set-Cookie 的域/path/过期属性由 curl 维护。
             self._session = cffi_requests.AsyncSession(
                 timeout=self.config.timeout,
                 impersonate=self.config.impersonate or None,
                 max_clients=self.config.max_concurrency,
+                cookies=self.cookies.jar,
                 headers={"Referer": DOMAIN, "Origin": DOMAIN},
             )
         return self._session
@@ -78,24 +101,7 @@ class _ClientCore:
 
     @property
     def _csrf(self) -> str:
-        return self.cookies.get("__csrf", "")
-
-    def _absorb_cookies(self, response: Any) -> None:
-        """收下响应里的 ``Set-Cookie``（``NMTID`` 就靠这个传下去）。"""
-
-        jar = getattr(response, "cookies", None)
-        if jar is None:
-            return
-        try:
-            items = jar.items() if hasattr(jar, "items") else []
-        except Exception:  # pragma: no cover - 不同版本的 cookie jar 行为不一致
-            return
-
-        for name, value in items:
-            name, value = str(name), str(value)
-            if not name or not value or name.upper() in _COOKIE_ATTRIBUTES:
-                continue
-            self.cookies[name] = value
+        return self.cookies.get("__csrf") or ""
 
     # ---- 底层请求 -------------------------------------------------------- #
 
@@ -153,12 +159,9 @@ class _ClientCore:
             response = await session.post(
                 url,
                 data=crypto.encrypt(payload),
-                cookies=dict(self.cookies),
             )
         except RequestException as exc:
             raise NcmTransportError(route, None, str(exc)) from exc
-
-        self._absorb_cookies(response)
 
         # 网易回的是 text/plain，不能按 content-type 判断，直接试着解析。
         status = getattr(response, "status_code", None)

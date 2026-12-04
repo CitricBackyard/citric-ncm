@@ -3,9 +3,10 @@
 所有请求都走 ``/weapi/`` 加密通道（见 :mod:`citric_ncm.crypto`）：明文 ``/api/`` 能不能用
 按路由而异，而加密通道上同名功能都正常，所以统一走加密通道，不按路由猜。
 
-客户端只做 HTTP 与编排，不读配置文件、不写用户目录。cookie 是内存里的一份字典：
-构造时传入，之后服务端下发的新字段会被合并进来；需要持久化的调用方在请求结束后
-用 :meth:`NcmClient.cookie_snapshot` 取走即可。
+客户端只做 HTTP 与编排，不读配置文件、不写用户目录。``client.cookies`` 是一个
+``curl_cffi.Cookies`` jar：构造时可传入带属性的 cookie，之后服务端下发的
+``Set-Cookie`` 由 curl 按 domain/path/expiry 维护；需要持久化时用
+:meth:`NcmClient.cookie_snapshot` 取一份带属性的副本。
 
 高层接口按领域挂在 ``NcmClient`` 上，例如 ``client.song.get()``、
 ``client.search.songs()``、``client.podcast.programs()``。领域 facade 共享同一个
@@ -14,7 +15,7 @@ transport，不各自持有 session。
 
 from __future__ import annotations
 
-from collections.abc import Mapping
+from curl_cffi.requests.cookies import CookieTypes
 
 from ..config import NcmConfig
 from ..errors import NcmError, NcmNotFoundError, NcmResponseError, NcmTransportError
@@ -86,7 +87,7 @@ class NcmClient(_ClientCore):
         self,
         config: NcmConfig | None = None,
         *,
-        cookies: Mapping[str, str] | None = None,
+        cookies: CookieTypes | None = None,
     ) -> None:
         super().__init__(config, cookies=cookies)
         self.song = SongApi(self)

@@ -46,6 +46,10 @@ Unreleased.
 
 ### Changed
 
+- Cookie state is now a `curl_cffi.Cookies` jar backed by
+  `http.cookiejar.CookieJar`. `client.cookies` and `cookie_snapshot()` preserve
+  domain/path/secure/expiry attributes, and the HTTP session shares the jar;
+  flat dicts remain accepted and are scoped to `.music.163.com`.
 - High-level calls use domain namespaces rather than flat `get_*` methods.
   This is breaking relative to earlier pre-release, rev-pinned snapshots.
   `client.request()` remains the transport escape hatch.

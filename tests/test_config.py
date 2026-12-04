@@ -27,6 +27,7 @@ def test_cookies_default_is_not_shared_between_instances() -> None:
     first = NcmConfig()
     second = NcmConfig()
 
+    assert isinstance(first.cookies, dict)
     first.cookies["MUSIC_U"] = "x"
 
     assert second.cookies == {}
@@ -83,6 +84,6 @@ def test_rejects_non_string_impersonate() -> None:
         cast(Any, NcmConfig)(impersonate=123)
 
 
-def test_rejects_non_dict_cookies() -> None:
+def test_rejects_invalid_cookies() -> None:
     with pytest.raises(TypeError, match="cookies"):
-        cast(Any, NcmConfig)(cookies=[])
+        cast(Any, NcmConfig)(cookies=object())

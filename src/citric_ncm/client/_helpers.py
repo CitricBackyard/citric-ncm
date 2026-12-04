@@ -8,25 +8,11 @@ from typing import Any, NamedTuple, TypeVar
 #: 接口基址。
 DOMAIN = "https://music.163.com"
 
+#: 纯 name/value cookie 默认挂到的域；带属性的 jar 不受影响。
+COOKIE_DOMAIN = ".music.163.com"
+
 #: ``request()`` 认的路由前缀：两种都剥掉，再统一拼成 ``/weapi/...``。
 _ROUTE_PREFIXES = ("weapi/", "api/")
-
-#: ``Set-Cookie`` 的属性名，不是 cookie 本身。
-#: cookie jar 会把 ``PATH`` / ``DOMAIN`` 之类当成键暴露出来，不排掉就会在后续请求里
-#: 被当成 cookie 发回去。
-_COOKIE_ATTRIBUTES = {
-    "PATH",
-    "DOMAIN",
-    "EXPIRES",
-    "MAX-AGE",
-    "SECURE",
-    "HTTPONLY",
-    "SAMESITE",
-    "VERSION",
-    "COMMENT",
-    "PATH_IS_DEFAULT",
-    "SECURE_IS_DEFAULT",
-}
 
 #: ``song/detail`` 单次最多取多少首。歌单可能有上千首，按批取。
 _SONG_BATCH = 500
