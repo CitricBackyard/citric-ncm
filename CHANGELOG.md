@@ -4,10 +4,7 @@ All notable changes to this project are documented here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and the project uses
 [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
-`0.1.0` has not been tagged or published yet; all current work remains under
-Unreleased.
-
-## [Unreleased]
+## [0.1.0] - 2026-12-05
 
 ### Added
 
@@ -16,8 +13,9 @@ Unreleased.
   (`-462`) and transport retry budgets, and a structured `NcmError` hierarchy.
 - Domain-namespaced high-level API: `client.song`, `client.album`,
   `client.artist`, `client.playlist`, `client.podcast`, `client.search`,
-  `client.comments`, `client.toplists` and `client.discovery`. Methods return
-  the API's full JSON data in stable envelopes instead of trimmed projections.
+  `client.comments`, `client.toplists`, `client.discovery` and `client.auth`.
+  Methods return the API's full JSON data in stable envelopes instead of
+  trimmed projections.
 - Search methods for songs, albums, artists, playlists, MVs and podcasts,
   plus search-box defaults and suggestions.
 - Song details, lyrics (including word-by-word), playback URLs, playlists,
@@ -46,7 +44,7 @@ Unreleased.
 
 ### Changed
 
-- Cookie state is now a `curl_cffi.Cookies` jar backed by
+- Cookie state is a `curl_cffi.Cookies` jar backed by
   `http.cookiejar.CookieJar`. `client.cookies` and `cookie_snapshot()` preserve
   domain/path/secure/expiry attributes, and the HTTP session shares the jar;
   flat dicts remain accepted and are scoped to `.music.163.com`.
