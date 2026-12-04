@@ -6,7 +6,7 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
-Target release: `0.2.0a0` (not tagged).
+Target release: `0.2.0a1` (not tagged).
 
 ### Added
 
