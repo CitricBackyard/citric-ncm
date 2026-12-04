@@ -12,7 +12,7 @@
 
 | 方法 | 返回 | 说明 |
 | --- | --- | --- |
-| `await client.search(keywords, *, type="song", limit=30, offset=0)` | `SearchResult` | 搜歌曲 / 专辑 / 歌手 / 歌单 / MV |
+| `await client.search(keywords, *, type="song", limit=30, offset=0)` | `SearchResult` | 搜歌曲 / 专辑 / 歌手 / 歌单 / MV / 播客 |
 | `await client.get_search_default_keyword()` | `SearchDefaultKeywordResult` | 搜索框默认词 / 热词 |
 | `await client.get_search_suggestions(keyword)` | `SearchSuggestResult` | 搜索联想 |
 | `await client.get_song(song_id)` | `Song` | 歌曲详情的原始条目 |
@@ -31,6 +31,10 @@
 | `await client.get_recent_plays(*, limit=30)` | `RecentPlaysResult` | 最近播放，需要登录 cookie |
 | `await client.get_recommended_playlists(*, limit=10)` | `list[Playlist]` | 推荐歌单 |
 | `await client.get_new_songs(*, limit=10)` | `list[NewSongEntry]` | 推荐新歌 |
+| `await client.get_podcast(podcast_id)` | `PodcastResult` | 播客电台详情 |
+| `await client.get_podcast_categories()` | `PodcastCategoriesResult` | 播客分类 |
+| `await client.get_podcast_programs(podcast_id, *, limit=30, offset=0, asc=False)` | `PodcastProgramsResult` | 电台节目列表 |
+| `await client.get_program(program_id)` | `ProgramResult` | 单集节目详情 |
 | `await client.request(route, data=None)` | `dict[str, Any]` | 任意 `/api/` 或 `/weapi/` 路由 |
 
 - `track_limit=None` 表示从 `track_offset` 开始的全部曲目；`0` 只取元数据；正数是上限。
@@ -43,7 +47,7 @@
 
 - 响应类型是 `TypedDict`，运行时仍是普通 `dict`，未列出的字段原样保留。
 - 常用实体在 `citric_ncm.types`：`Song`、`Album`、`Artist`、`Playlist`、`Comment`、
-  `MV`、`SongURL`、`NewSongEntry`。
+  `MV`、`SongURL`、`NewSongEntry`、`Podcast`、`PodcastProgram`。
 - `Lyrics` 与 `NeteaseMetadata` 是 dataclass；歌词是原样文本，`word_by_word=True` 时
   额外有 `yrc` / `yrc_translation`。`Lyrics.raw` / `raw_v1` 保留接口的原始响应。
 - 不做 pydantic 运行时校验。接口字段会变，硬校验容易把新增字段变成错误；需要时可以

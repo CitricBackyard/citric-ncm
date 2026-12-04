@@ -5,9 +5,10 @@ from __future__ import annotations
 from typing import Any, Literal, TypedDict
 
 from .common import MV, Album, Artist, Playlist, Song
+from .podcast import Podcast
 
 #: ``search(type=...)`` 认的值。
-SearchType = Literal["song", "album", "artist", "playlist", "mv"]
+SearchType = Literal["song", "album", "artist", "playlist", "mv", "podcast"]
 
 
 class SearchStyleKeyword(TypedDict, total=False):
@@ -95,7 +96,19 @@ class MVSearchResult(TypedDict):
     items: list[MV]
 
 
+class PodcastSearchResult(TypedDict):
+    type: Literal["podcast"]
+    keywords: str
+    total: int | None
+    items: list[Podcast]
+
+
 #: ``search`` 的返回联合。
 SearchResult = (
-    SongSearchResult | AlbumSearchResult | ArtistSearchResult | PlaylistSearchResult | MVSearchResult
+    SongSearchResult
+    | AlbumSearchResult
+    | ArtistSearchResult
+    | PlaylistSearchResult
+    | MVSearchResult
+    | PodcastSearchResult
 )

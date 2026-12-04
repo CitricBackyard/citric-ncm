@@ -18,6 +18,7 @@ from ..errors import NcmError, NcmNotFoundError, NcmResponseError, NcmTransportE
 from ._content import _ContentApi
 from ._core import _ClientCore
 from ._helpers import DOMAIN
+from ._podcast import _PodcastApi
 from ._search import _SearchApi
 
 __all__ = [
@@ -30,7 +31,7 @@ __all__ = [
 ]
 
 
-class NcmClient(_SearchApi, _ContentApi, _ClientCore):
+class NcmClient(_SearchApi, _ContentApi, _PodcastApi, _ClientCore):
     """带节流和风控退避的异步客户端。
 
     - **节流**：接口本身没有限速，而网易对频率敏感，所以统一套一层最小间隔。

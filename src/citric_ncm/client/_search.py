@@ -11,6 +11,7 @@ from ..types import (
     ArtistSearchResult,
     MVSearchResult,
     PlaylistSearchResult,
+    PodcastSearchResult,
     SearchDefaultKeywordResult,
     SearchResult,
     SearchSuggestResult,
@@ -72,6 +73,16 @@ class _SearchApi:
         offset: int = 0,
     ) -> MVSearchResult: ...
 
+    @overload
+    async def search(
+        self: _ClientProtocol,
+        keywords: str,
+        *,
+        type: Literal["podcast"],
+        limit: int = 30,
+        offset: int = 0,
+    ) -> PodcastSearchResult: ...
+
     async def search(
         self: _ClientProtocol,
         keywords: str,
@@ -80,7 +91,7 @@ class _SearchApi:
         limit: int = 30,
         offset: int = 0,
     ) -> SearchResult:
-        """搜索歌曲 / 专辑 / 歌手 / 歌单 / MV，返回完整条目。"""
+        """搜索歌曲 / 专辑 / 歌手 / 歌单 / MV / 播客，返回完整条目。"""
 
         type_key = _normalise_type(type, _SEARCH_SPECS)
         spec = _SEARCH_SPECS[type_key]

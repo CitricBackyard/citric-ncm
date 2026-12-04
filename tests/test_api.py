@@ -37,6 +37,7 @@ SEARCH_CASES = {
     "artist": ("artists", "artistCount", 100),
     "playlist": ("playlists", "playlistCount", 1000),
     "mv": ("mvs", "mvCount", 1004),
+    "podcast": ("djRadios", "djRadiosCount", 1009),
 }
 
 
@@ -550,3 +551,60 @@ async def test_new_songs_returns_full_entries() -> None:
 
     assert result == entries
     assert client.calls[0][1] == {"limit": 3}
+
+
+# --------------------------------------------------------------------------- #
+# 播客 / 节目
+# --------------------------------------------------------------------------- #
+
+
+async def test_get_podcast_returns_the_raw_body() -> None:
+    body = {"code": 200, "djRadio": {"id": 1, "name": "播客"}}
+    client = _ReplayClient(body)
+
+    result = await client.get_podcast("1")
+
+    assert result is body
+    assert client.calls[0] == ("/api/djradio/get", {"id": 1})
+
+
+async def test_get_podcast_categories_returns_the_raw_body() -> None:
+    body = {"code": 200, "data": [{"id": 11, "name": "知识"}]}
+    client = _ReplayClient(body)
+
+    result = await client.get_podcast_categories()
+
+    assert result is body
+    assert client.calls[0] == ("/api/djradio/category/excludehot", {})
+
+
+async def test_get_podcast_programs_sends_paging_and_order() -> None:
+    body = {"code": 200, "count": 1, "more": False, "programs": [{"id": 1}]}
+    client = _ReplayClient(body)
+
+    result = await client.get_podcast_programs(2, limit=5, offset=3, asc=True)
+
+    assert result is body
+    assert client.calls[0] == (
+        "/api/dj/program/byradio",
+        {"radioId": 2, "limit": 5, "offset": 3, "asc": True},
+    )
+
+
+async def test_get_podcast_programs_rejects_non_bool_asc() -> None:
+    client = _ReplayClient({"code": 200})
+
+    with pytest.raises(TypeError, match="asc"):
+        await client.get_podcast_programs(2, asc=cast(Any, 1))
+
+    assert client.calls == []
+
+
+async def test_get_program_returns_the_raw_body() -> None:
+    body = {"code": 200, "program": {"id": 1, "name": "节目"}}
+    client = _ReplayClient(body)
+
+    result = await client.get_program("1")
+
+    assert result is body
+    assert client.calls[0] == ("/api/dj/program/detail", {"id": 1})

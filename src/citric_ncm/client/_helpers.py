@@ -47,6 +47,7 @@ _SEARCH_SPECS: dict[str, _SearchSpec] = {
     "artist": _SearchSpec(100, "artists", "artistCount"),
     "playlist": _SearchSpec(1000, "playlists", "playlistCount"),
     "mv": _SearchSpec(1004, "mvs", "mvCount"),
+    "podcast": _SearchSpec(1009, "djRadios", "djRadiosCount"),
 }
 
 #: 评论资源类型 -> rid 前缀。

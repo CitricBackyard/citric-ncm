@@ -39,6 +39,7 @@ _REPO_ROOT = Path(__file__).resolve().parents[1]
 _RUN_ID = datetime.now(timezone.utc).strftime("%Y%m%dT%H%M%S%fZ")
 _SAMPLES_ROOT = _REPO_ROOT / "samples" / f"live-{_RUN_ID}"
 _SEARCH_TYPES = ("song", "album", "artist", "playlist", "mv")
+LIVE_PODCAST_KEYWORD = "播客"
 
 LIVE_KEYWORD = "3R2"
 LIVE_SONG_ID = 413740522
@@ -185,3 +186,23 @@ async def test_new_content_endpoints() -> None:
 
         recent = await client.get_recent_plays(limit=1)
         assert "data" in recent
+
+
+async def test_podcast_endpoints() -> None:
+    async with _live_client("podcast") as client:
+        found = await client.search(LIVE_PODCAST_KEYWORD, type="podcast", limit=1)
+        assert found["items"]
+        podcast_id = int(found["items"][0]["id"])
+
+        detail = await client.get_podcast(podcast_id)
+        assert detail["djRadio"]["id"] == podcast_id
+
+        categories = await client.get_podcast_categories()
+        assert categories["data"]
+
+        programs = await client.get_podcast_programs(podcast_id, limit=1)
+        assert programs["programs"]
+        program_id = int(programs["programs"][0]["id"])
+
+        program = await client.get_program(program_id)
+        assert program["program"]["id"] == program_id

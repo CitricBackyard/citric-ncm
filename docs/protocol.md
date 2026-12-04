@@ -91,6 +91,10 @@ AES 使用 PKCS#7 补位，块对齐时补一整块。
 | `get_recent_plays` | `/api/pc/recent/listen/list` |
 | `get_recommended_playlists` | `/api/personalized/playlist` |
 | `get_new_songs` | `/api/personalized/newsong` |
+| `get_podcast` | `/api/djradio/get` |
+| `get_podcast_categories` | `/api/djradio/category/excludehot` |
+| `get_podcast_programs` | `/api/dj/program/byradio` |
+| `get_program` | `/api/dj/program/detail` |
 
 评论的 `rid` 前缀：歌 `R_SO_4_`、专辑 `R_AL_3_`、歌单 `A_PL_0_`、MV `R_MV_5_`、
 电台节目 `A_DJ_1_`。
