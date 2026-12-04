@@ -75,15 +75,21 @@ AES 使用 PKCS#7 补位，块对齐时补一整块。
 | `search.songs` / `search.albums` / `search.artists` / `search.playlists` / `search.mvs` / `search.podcasts` | `/api/cloudsearch/pc` |
 | `search.default_keyword` | `/api/search/default/keyword/get` |
 | `search.suggestions` | `/api/search/pc/suggest/keyword/get` |
+| `search.charts` | `/api/search/pc/chart/list` |
 | `song.get` | `/api/v3/song/detail` |
 | `song.lyrics` | `/api/song/lyric` |
 | `song.word_lyrics` | `/api/song/lyric/v1` |
+| `song.chorus` | `/api/song/chorus` |
 | `song.url` | `/api/song/enhance/player/url/v1` |
 | `playlist.get` | `/api/v6/playlist/detail` + `/api/v3/song/detail` |
+| `playlist.dynamic` | `/api/playlist/detail/dynamic` |
+| `playlist.tags` | `/api/playlist/tags` |
 | `album.get` | `/api/v1/album/<id>` |
+| `album.dynamic` | `/api/album/detail/dynamic` |
 | `artist.songs` | `/api/v2/artist/songs` |
 | `artist.songs_legacy` | `/api/v1/artist/songs` |
 | `comments.get` | `/api/v1/resource/hotcomments/<rid>`、`/api/v1/resource/comments/<rid>` |
+| `comments.carousel` | `/api/comment/pc/song/mode/initial/carousel` |
 | `toplists.get` | `/api/toplist` |
 | `toplists.grouped` | `/api/toplist/detail/v2` |
 | `playlist.categories` | `/api/playlist/category/list` |

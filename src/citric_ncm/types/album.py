@@ -2,11 +2,11 @@
 
 from __future__ import annotations
 
-from typing import TypedDict
+from typing import Any, TypedDict
 
 from .common import Album, Song
 
-__all__ = ["AlbumResult"]
+__all__ = ["AlbumDynamicResult", "AlbumResult"]
 
 
 class AlbumResult(TypedDict):
@@ -15,3 +15,17 @@ class AlbumResult(TypedDict):
     album: Album
     songs: list[Song]
     songs_truncated: bool
+
+
+class AlbumDynamicResult(TypedDict, total=False):
+    """``client.album.dynamic()`` 的返回。"""
+
+    code: int
+    onSale: bool
+    albumGameInfo: Any
+    commentCount: int
+    likedCount: int
+    shareCount: int
+    isSub: bool
+    subTime: int
+    subCount: int

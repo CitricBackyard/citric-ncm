@@ -139,15 +139,23 @@ async def test_song_endpoints() -> None:
         url = await client.song.url(LIVE_SONG_ID)
         assert url["url"], "expected the reference track to be playable anonymously"
 
+        chorus = await client.song.chorus(LIVE_SONG_ID)
+        assert chorus["chorus"]
+
         comments = await client.comments.get(LIVE_SONG_ID, type="song", limit=2)
         assert comments["type"] == "song"
         assert comments["resource_id"] == LIVE_SONG_ID
+
+        carousel = await client.comments.carousel(LIVE_SONG_ID)
+        assert "data" in carousel
 
 
 async def test_collection_endpoints() -> None:
     async with _live_client("collections") as client:
         album = await client.album.get(LIVE_ALBUM_ID, track_limit=2)
         assert album["album"]["id"] == LIVE_ALBUM_ID
+        album_dynamic = await client.album.dynamic(LIVE_ALBUM_ID)
+        assert album_dynamic["code"] == 200
 
         artist = await client.artist.songs(LIVE_ARTIST_ID, limit=1)
         assert artist["songs"]
@@ -157,6 +165,8 @@ async def test_collection_endpoints() -> None:
         playlist_id = int(playlist_search["items"][0]["id"])
         playlist = await client.playlist.get(playlist_id, track_limit=2)
         assert playlist["playlist"]["id"] == playlist_id
+        playlist_dynamic = await client.playlist.dynamic(playlist_id)
+        assert playlist_dynamic["code"] == 200
 
 
 async def test_discovery_endpoints() -> None:
@@ -178,6 +188,12 @@ async def test_new_content_endpoints() -> None:
 
         suggestions = await client.search.suggestions("test")
         assert suggestions["suggests"]
+
+        charts = await client.search.charts()
+        assert charts["data"]
+
+        tags = await client.playlist.tags()
+        assert tags["tags"]
 
         artist = await client.artist.songs(LIVE_ARTIST_ID, limit=1)
         assert artist["songs"]

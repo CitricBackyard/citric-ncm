@@ -12,6 +12,7 @@ from ...types import (
     MVSearchResult,
     PlaylistSearchResult,
     PodcastSearchResult,
+    SearchChartsResult,
     SearchDefaultKeywordResult,
     SearchSuggestResult,
     SongSearchResult,
@@ -149,3 +150,9 @@ class SearchApi:
             "SearchSuggestResult",
             data if isinstance(data, dict) else {},
         )
+
+    async def charts(self) -> SearchChartsResult:
+        """搜索页榜单入口与热词。"""
+
+        body = await self._client.request("/api/search/pc/chart/list", {})
+        return cast("SearchChartsResult", body)

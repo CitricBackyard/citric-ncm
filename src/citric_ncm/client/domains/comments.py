@@ -6,7 +6,7 @@ from typing import cast
 
 from ..._validation import limit as _limit
 from ..._validation import offset as _offset
-from ...types import CommentsResult, CommentType
+from ...types import CommentCarouselResult, CommentsResult, CommentType
 from .._helpers import _COMMENT_TYPES, _dict_entries, _normalise_type, _numeric_id
 from .._protocol import _ClientProtocol
 
@@ -16,6 +16,16 @@ class CommentsApi:
 
     def __init__(self, client: _ClientProtocol) -> None:
         self._client = client
+
+    async def carousel(self, song_id: int | str) -> CommentCarouselResult:
+        """歌曲评论轮播：``data.comments`` / ``cursor`` / ``hasMore``。"""
+
+        numeric_id = _numeric_id(song_id, name="song_id")
+        body = await self._client.request(
+            "/api/comment/pc/song/mode/initial/carousel",
+            {"songId": numeric_id},
+        )
+        return cast("CommentCarouselResult", body)
 
     async def get(
         self,

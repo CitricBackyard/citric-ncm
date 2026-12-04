@@ -9,8 +9,47 @@ from .common import Playlist, Song
 __all__ = [
     "HighQualityPlaylistsResult",
     "PlaylistCategoriesResult",
+    "PlaylistDynamicResult",
     "PlaylistResult",
+    "PlaylistTag",
+    "PlaylistTagsResult",
 ]
+
+
+class PlaylistTag(TypedDict, total=False):
+    id: int
+    name: str
+    type: int
+    usedCount: int
+    hot: bool
+    category: int
+    position: int
+    createTime: int
+    playlistTag: dict[str, Any]
+    activity: bool
+
+
+class PlaylistTagsResult(TypedDict, total=False):
+    """``client.playlist.tags()`` 的返回。"""
+
+    code: int
+    tags: list[PlaylistTag]
+    categories: dict[str, str]
+
+
+class PlaylistDynamicResult(TypedDict, total=False):
+    """``client.playlist.dynamic()`` 的返回。"""
+
+    code: int
+    commentCount: int
+    shareCount: int
+    playCount: int
+    bookedCount: int
+    subscribed: bool
+    remarkName: str | None
+    followed: bool
+    gradeStatus: str | None
+    remixVideo: Any
 
 
 class PlaylistResult(TypedDict):

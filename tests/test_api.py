@@ -651,3 +651,71 @@ async def test_auth_refresh_keeps_existing_os_appver() -> None:
 
     assert client.cookies["os"] == "android"
     assert client.cookies["appver"] == "9.0"
+
+
+# --------------------------------------------------------------------------- #
+# 补充接口
+# --------------------------------------------------------------------------- #
+
+
+async def test_chorus_returns_segments() -> None:
+    body = {"code": 200, "chorus": [{"id": 1, "startTime": 1, "endTime": 2}]}
+    client = _ReplayClient(body)
+
+    result = await client.song.chorus(7)
+
+    assert result is body
+    assert client.calls[0] == ("/api/song/chorus", {"ids": "[7]"})
+
+
+async def test_comment_carousel_returns_the_data_block() -> None:
+    body = {"code": 200, "data": {"cursor": 1, "hasMore": True, "comments": []}}
+    client = _ReplayClient(body)
+
+    result = await client.comments.carousel(7)
+
+    assert result is body
+    assert client.calls[0] == (
+        "/api/comment/pc/song/mode/initial/carousel",
+        {"songId": 7},
+    )
+
+
+async def test_playlist_tags_returns_the_raw_body() -> None:
+    body = {"code": 200, "tags": [{"id": 1, "name": "华语"}], "categories": {"0": "语种"}}
+    client = _ReplayClient(body)
+
+    result = await client.playlist.tags()
+
+    assert result is body
+    assert client.calls[0] == ("/api/playlist/tags", {})
+
+
+async def test_playlist_dynamic_returns_the_raw_body() -> None:
+    body = {"code": 200, "commentCount": 1, "playCount": 2}
+    client = _ReplayClient(body)
+
+    result = await client.playlist.dynamic("1")
+
+    assert result is body
+    assert client.calls[0] == ("/api/playlist/detail/dynamic", {"id": 1})
+
+
+async def test_album_dynamic_returns_the_raw_body() -> None:
+    body = {"code": 200, "commentCount": 1, "subCount": 2}
+    client = _ReplayClient(body)
+
+    result = await client.album.dynamic("1")
+
+    assert result is body
+    assert client.calls[0] == ("/api/album/detail/dynamic", {"id": 1})
+
+
+async def test_search_charts_returns_the_raw_body() -> None:
+    body = {"code": 200, "data": {"tabInfo": {}, "itemInfo": {}, "items": {}}}
+    client = _ReplayClient(body)
+
+    result = await client.search.charts()
+
+    assert result is body
+    assert client.calls[0] == ("/api/search/pc/chart/list", {})

@@ -13,7 +13,9 @@ from ...types import (
     HighQualityPlaylistsResult,
     Playlist,
     PlaylistCategoriesResult,
+    PlaylistDynamicResult,
     PlaylistResult,
+    PlaylistTagsResult,
     Song,
 )
 from .._helpers import _SONG_BATCH, _dict_entries, _numeric_id, _page
@@ -79,6 +81,22 @@ class PlaylistApi:
                 if isinstance(raw_id, int) and not isinstance(raw_id, bool):
                     by_id[raw_id] = cast("Song", entry)
         return [by_id[song_id] for song_id in song_ids if song_id in by_id]
+
+    async def tags(self) -> PlaylistTagsResult:
+        """歌单标签与分类。"""
+
+        body = await self._client.request("/api/playlist/tags", {})
+        return cast("PlaylistTagsResult", body)
+
+    async def dynamic(self, playlist_id: int | str) -> PlaylistDynamicResult:
+        """歌单动态计数（评论、播放、收藏等）。"""
+
+        numeric_id = _numeric_id(playlist_id, name="playlist_id")
+        body = await self._client.request(
+            "/api/playlist/detail/dynamic",
+            {"id": numeric_id},
+        )
+        return cast("PlaylistDynamicResult", body)
 
     async def categories(self) -> PlaylistCategoriesResult:
         """歌单分类页：分类横幅、推荐歌单、歌单 id 与精品歌单入口。"""

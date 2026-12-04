@@ -9,7 +9,21 @@ from .common import Comment
 #: ``client.comments.get(type=...)`` 认的值。
 CommentType = Literal["song", "album", "playlist", "mv", "program"]
 
-__all__ = ["CommentType", "CommentsResult"]
+__all__ = ["CommentCarouselData", "CommentCarouselResult", "CommentType", "CommentsResult"]
+
+
+class CommentCarouselData(TypedDict, total=False):
+    cursor: int | str | None
+    hasMore: bool
+    comments: list[Comment]
+
+
+class CommentCarouselResult(TypedDict, total=False):
+    """``client.comments.carousel()`` 的返回。"""
+
+    code: int
+    data: CommentCarouselData
+    message: str
 
 
 class CommentsResult(TypedDict):

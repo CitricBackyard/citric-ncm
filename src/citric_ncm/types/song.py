@@ -3,9 +3,24 @@
 from __future__ import annotations
 
 from dataclasses import dataclass, field
-from typing import Any
+from typing import Any, TypedDict
 
-__all__ = ["Lyrics", "WordLyrics"]
+__all__ = ["ChorusSegment", "Lyrics", "SongChorusResult", "WordLyrics"]
+
+
+class ChorusSegment(TypedDict, total=False):
+    id: int
+    startTime: int
+    endTime: int
+    ugcLocked: int
+
+
+class SongChorusResult(TypedDict, total=False):
+    """``client.song.chorus()`` 的返回。"""
+
+    code: int
+    chorus: list[ChorusSegment]
+    data: list[ChorusSegment]
 
 
 @dataclass(frozen=True, slots=True)

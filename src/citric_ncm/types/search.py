@@ -98,3 +98,31 @@ class PodcastSearchResult(TypedDict):
     keywords: str
     total: int | None
     items: list[Podcast]
+
+
+class SearchChartItem(TypedDict, total=False):
+    itemType: str
+    searchWord: str
+    toUserWord: str
+    score: int
+    content: str
+    rank: int
+    tabId: str
+    iconType: int
+    iconUrl: str | None
+    logInfo: dict[str, Any]
+
+
+class SearchChartData(TypedDict, total=False):
+    tabInfo: dict[str, Any]
+    itemInfo: dict[str, Any]
+    items: dict[str, list[SearchChartItem]]
+
+
+class SearchChartsResult(TypedDict, total=False):
+    """``client.search.charts()`` 的返回。"""
+
+    code: int
+    data: SearchChartData
+    message: str
+    trp: Any

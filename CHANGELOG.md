@@ -6,6 +6,12 @@ All notable changes to this project are documented here. The format follows
 
 ## [0.2.0a0] - Unreleased
 
+### Added
+
+- `client.song.chorus`, `client.comments.carousel`, `client.playlist.tags`,
+  `client.playlist.dynamic`, `client.album.dynamic` and `client.search.charts`,
+  with matching TypedDict result types.
+
 ### Changed
 
 - Split lyrics into two methods: `client.song.lyrics()` now only calls

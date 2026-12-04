@@ -69,6 +69,12 @@ def test_types_module_is_exported() -> None:
     assert citric_ncm.types.RecentPlaysResult is not None
     assert citric_ncm.types.Podcast is not None
     assert citric_ncm.types.PodcastProgram is not None
+    assert citric_ncm.types.SongChorusResult is not None
+    assert citric_ncm.types.CommentCarouselResult is not None
+    assert citric_ncm.types.PlaylistTagsResult is not None
+    assert citric_ncm.types.PlaylistDynamicResult is not None
+    assert citric_ncm.types.AlbumDynamicResult is not None
+    assert citric_ncm.types.SearchChartsResult is not None
 
 
 def test_error_hierarchy_uses_type_not_kind() -> None:

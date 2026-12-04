@@ -12,10 +12,15 @@ NetEase 的接口返回 JSON，字段会随路由与客户端版本变化。这�
 
 from __future__ import annotations
 
-from .album import AlbumResult
+from .album import AlbumDynamicResult, AlbumResult
 from .artist import ArtistSongsLegacyResult, ArtistSongsResult
 from .auth import TokenRefreshResult
-from .comments import CommentsResult, CommentType
+from .comments import (
+    CommentCarouselData,
+    CommentCarouselResult,
+    CommentsResult,
+    CommentType,
+)
 from .common import (
     MV,
     Album,
@@ -39,7 +44,10 @@ from .discovery import (
 from .playlist import (
     HighQualityPlaylistsResult,
     PlaylistCategoriesResult,
+    PlaylistDynamicResult,
     PlaylistResult,
+    PlaylistTag,
+    PlaylistTagsResult,
 )
 from .podcast import (
     Podcast,
@@ -56,6 +64,9 @@ from .search import (
     MVSearchResult,
     PlaylistSearchResult,
     PodcastSearchResult,
+    SearchChartData,
+    SearchChartItem,
+    SearchChartsResult,
     SearchDefaultKeywordResult,
     SearchKeyword,
     SearchStyleKeyword,
@@ -63,7 +74,7 @@ from .search import (
     SearchSuggestResult,
     SongSearchResult,
 )
-from .song import Lyrics, WordLyrics
+from .song import ChorusSegment, Lyrics, SongChorusResult, WordLyrics
 from .toplists import (
     ToplistGroup,
     ToplistGroupItem,
@@ -76,6 +87,7 @@ from .toplists import (
 __all__ = [
     "MV",
     "Album",
+    "AlbumDynamicResult",
     "AlbumResult",
     "AlbumSearchResult",
     "Artist",
@@ -83,7 +95,10 @@ __all__ = [
     "ArtistSongsLegacyResult",
     "ArtistSongsResult",
     "ArtistToplist",
+    "ChorusSegment",
     "Comment",
+    "CommentCarouselData",
+    "CommentCarouselResult",
     "CommentType",
     "CommentsResult",
     "HighQualityPlaylistsResult",
@@ -92,8 +107,11 @@ __all__ = [
     "NewSongEntry",
     "Playlist",
     "PlaylistCategoriesResult",
+    "PlaylistDynamicResult",
     "PlaylistResult",
     "PlaylistSearchResult",
+    "PlaylistTag",
+    "PlaylistTagsResult",
     "Podcast",
     "PodcastCategoriesResult",
     "PodcastCategory",
@@ -106,12 +124,16 @@ __all__ = [
     "RecentPlayResource",
     "RecentPlaysData",
     "RecentPlaysResult",
+    "SearchChartData",
+    "SearchChartItem",
+    "SearchChartsResult",
     "SearchDefaultKeywordResult",
     "SearchKeyword",
     "SearchStyleKeyword",
     "SearchSuggestItem",
     "SearchSuggestResult",
     "Song",
+    "SongChorusResult",
     "SongSearchResult",
     "SongURL",
     "TokenRefreshResult",

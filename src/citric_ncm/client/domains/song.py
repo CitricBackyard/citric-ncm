@@ -6,7 +6,7 @@ import json
 from typing import cast
 
 from ...errors import NcmNotFoundError, NcmResponseError
-from ...types import Lyrics, Song, SongURL, WordLyrics
+from ...types import Lyrics, Song, SongChorusResult, SongURL, WordLyrics
 from .._helpers import _dict_entries, _lyric_text, _numeric_id
 from .._protocol import _ClientProtocol
 
@@ -74,6 +74,16 @@ class SongApi:
             yrc_translation=_lyric_text(body, "ytlrc"),
             raw=body,
         )
+
+    async def chorus(self, song_id: int | str) -> SongChorusResult:
+        """副歌时间段（毫秒），返回 ``chorus`` / ``data`` 两个同源列表。"""
+
+        numeric_id = _numeric_id(song_id, name="song_id")
+        body = await self._client.request(
+            "/api/song/chorus",
+            {"ids": f"[{numeric_id}]"},
+        )
+        return cast("SongChorusResult", body)
 
     async def url(
         self,
