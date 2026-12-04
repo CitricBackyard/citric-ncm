@@ -56,7 +56,7 @@
 ```python
 from citric_ncm import NcmClient, NcmConfig
 
-config = NcmConfig(timeout=15.0, min_request_interval=1.0)
+config = NcmConfig(timeout=15.0, min_request_interval=1.0, max_concurrency=2)
 client = NcmClient(config)
 ```
 
@@ -64,7 +64,8 @@ client = NcmClient(config)
 | --- | --- | --- |
 | `impersonate` | `"chrome"` | `curl_cffi` 浏览器指纹；空串关闭伪装 |
 | `timeout` | `20.0` | 单次请求超时（秒） |
-| `min_request_interval` | `0.8` | 两次请求的最小间隔（秒） |
+| `min_request_interval` | `0.8` | 两次请求开始之间的最小间隔（秒） |
+| `max_concurrency` | `1` | 同时在飞的请求数上限；默认串行 |
 | `max_retries` | `2` | `-462` 风控重试次数 |
 | `retry_backoff` | `3.0` | `-462` 退避起始值（秒），每次翻倍 |
 | `transport_retries` | `2` | 网络层重试次数 |

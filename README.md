@@ -5,7 +5,7 @@ JSON 数据并用 TypedDict 标注类型；cookie 只在内存里，不读写配
 
 - Python 3.10+
 - 运行时依赖只有 `cryptography` 与 `curl-cffi`
-- 请求节流、`-462` 风控退避、网络层重试
+- 请求节流与可配置并发、`-462` 风控退避、网络层重试
 - 支持文件标签里的 `163 key(Don't modify):` 元数据解密
 
 ## 安装

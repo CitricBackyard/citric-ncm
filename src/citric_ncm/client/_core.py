@@ -34,8 +34,12 @@ class _ClientCore:
             **{str(k): str(v) for k, v in self.config.cookies.items()},
             **{str(k): str(v) for k, v in (cookies or {}).items()},
         }
-        self._limiter = PacingLimiter(self.config.min_request_interval)
+        self._limiter = PacingLimiter(
+            self.config.min_request_interval,
+            self.config.max_concurrency,
+        )
         self._session: cffi_requests.AsyncSession | None = None
+        self._session_lock = asyncio.Lock()
 
     def __repr__(self) -> str:
         return f"{type(self).__name__}(timeout={self.config.timeout!r}, cookies={sorted(self.cookies)!r})"
@@ -144,7 +148,8 @@ class _ClientCore:
             await asyncio.sleep(delay)
 
     async def _post_once(self, url: str, route: str, payload: dict[str, Any]) -> dict[str, Any]:
-        session = self._ensure_session()
+        async with self._session_lock:
+            session = self._ensure_session()
         try:
             response = await session.post(
                 url,

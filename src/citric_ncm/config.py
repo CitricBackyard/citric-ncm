@@ -30,7 +30,10 @@ class NcmConfig:
     """单次请求超时（秒）。"""
 
     min_request_interval: float = 0.8
-    """两次请求之间的最小间隔（秒）。网易对频率敏感，不建议调到 0。"""
+    """两次请求开始之间的最小间隔（秒）。网易对频率敏感，不建议调到 0。"""
+
+    max_concurrency: int = 1
+    """同时在飞的请求数上限。默认 1；大于 1 时开始时间仍受最小间隔约束。"""
 
     max_retries: int = 2
     """遇到 ``-462`` 风控时的重试次数。"""
@@ -50,6 +53,7 @@ class NcmConfig:
     def __post_init__(self) -> None:
         require_number(self.timeout, name="timeout", minimum=0, exclusive=True)
         require_number(self.min_request_interval, name="min_request_interval", minimum=0)
+        require_int(self.max_concurrency, name="max_concurrency", minimum=1)
         require_int(self.max_retries, name="max_retries", minimum=0)
         require_number(self.retry_backoff, name="retry_backoff", minimum=0)
         require_int(self.transport_retries, name="transport_retries", minimum=0)

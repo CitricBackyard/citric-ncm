@@ -15,6 +15,7 @@ def test_defaults() -> None:
     assert config.impersonate == "chrome"
     assert config.timeout == 20.0
     assert config.min_request_interval == 0.8
+    assert config.max_concurrency == 1
     assert config.max_retries == 2
     assert config.retry_backoff == 3.0
     assert config.transport_retries == 2
@@ -37,17 +38,22 @@ def test_repr_does_not_expose_cookie_values() -> None:
     assert "super-secret-value" not in text
 
 
-@pytest.mark.parametrize("field", ["max_retries", "transport_retries"])
+@pytest.mark.parametrize("field", ["max_retries", "transport_retries", "max_concurrency"])
 @pytest.mark.parametrize("value", [2.5, True, "2", None])
-def test_rejects_non_int_retries(field: str, value: object) -> None:
+def test_rejects_non_int_numeric_limits(field: str, value: object) -> None:
     with pytest.raises(TypeError, match=field):
         cast(Any, NcmConfig)(**{field: value})
 
 
-@pytest.mark.parametrize("field", ["max_retries", "transport_retries"])
-def test_rejects_negative_retries(field: str) -> None:
+@pytest.mark.parametrize("field", ["max_retries", "transport_retries", "max_concurrency"])
+def test_rejects_negative_numeric_limits(field: str) -> None:
     with pytest.raises(ValueError, match=field):
         cast(Any, NcmConfig)(**{field: -1})
+
+
+def test_rejects_zero_concurrency() -> None:
+    with pytest.raises(ValueError, match="max_concurrency"):
+        NcmConfig(max_concurrency=0)
 
 
 @pytest.mark.parametrize("field", ["retry_backoff", "transport_backoff"])

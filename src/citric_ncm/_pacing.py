@@ -11,13 +11,17 @@ __all__ = ["PacingLimiter"]
 
 
 class PacingLimiter:
-    """最小间隔 + 单请求串行的异步限流器。"""
+    """最小间隔 + 可配置并发的异步限流器。
+
+    ``max_concurrency`` 限制同时在飞的请求数；请求开始时间仍至少相隔
+    ``min_interval`` 秒。
+    """
 
     __slots__ = ("_interval", "_last", "_lock", "_sem")
 
-    def __init__(self, min_interval: float = 0.0) -> None:
+    def __init__(self, min_interval: float = 0.0, max_concurrency: int = 1) -> None:
         self._interval = max(0.0, min_interval)
-        self._sem = asyncio.Semaphore(1)
+        self._sem = asyncio.Semaphore(max(1, max_concurrency))
         self._lock = asyncio.Lock()
         self._last: float | None = None
 

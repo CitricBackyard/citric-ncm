@@ -6,6 +6,11 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+### Added
+
+- `NcmConfig.max_concurrency` controls how many requests may be in flight at
+  once (default `1`). Request starts remain spaced by `min_request_interval`.
+
 ## [0.1.0] - 2026-12-04
 
 ### Added

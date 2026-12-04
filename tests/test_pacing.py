@@ -38,6 +38,21 @@ async def test_pacing_limiter_serialises_concurrent_entries() -> None:
     assert order == ["a:in", "a:out", "b:in", "b:out"]
 
 
+async def test_pacing_limiter_allows_configured_concurrency() -> None:
+    limiter = PacingLimiter(0, max_concurrency=2)
+    order: list[str] = []
+
+    async def worker(name: str) -> None:
+        async with limiter:
+            order.append(f"{name}:in")
+            await asyncio.sleep(0.02)
+            order.append(f"{name}:out")
+
+    await asyncio.gather(worker("a"), worker("b"))
+
+    assert set(order[:2]) == {"a:in", "b:in"}
+
+
 async def test_pacing_limiter_releases_the_slot_on_cancellation() -> None:
     limiter = PacingLimiter(10)
     async with limiter:
