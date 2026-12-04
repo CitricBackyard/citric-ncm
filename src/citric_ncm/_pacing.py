@@ -20,8 +20,10 @@ class PacingLimiter:
     __slots__ = ("_interval", "_last", "_lock", "_sem")
 
     def __init__(self, min_interval: float = 0.0, max_concurrency: int = 1) -> None:
+        if max_concurrency < 1:
+            raise ValueError("max_concurrency must be >= 1")
         self._interval = max(0.0, min_interval)
-        self._sem = asyncio.Semaphore(max(1, max_concurrency))
+        self._sem = asyncio.Semaphore(max_concurrency)
         self._lock = asyncio.Lock()
         self._last: float | None = None
 

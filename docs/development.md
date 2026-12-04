@@ -51,7 +51,7 @@ $env:CITRIC_NCM_LIVE='1'; uv run pytest
 $env:CITRIC_NCM_LIVE='1'; uv run pytest tests/test_live.py --no-cov
 ```
 
-这会匿名请求搜索、歌曲、歌单、专辑、榜单、推荐与新版公开接口，可能被 `-462` 风控挡住；
+这会匿名请求搜索、歌曲、歌单、专辑、榜单、推荐、播客与新版公开接口，可能被 `-462` 风控挡住；
 失败时先换出口或稍后再试。CI 不设置这个环境变量，所以 live 用例默认跳过。
 
 live 用例会把每个原始响应写到仓库根目录的 `samples/live-<UTC>/<test>/`，该目录已

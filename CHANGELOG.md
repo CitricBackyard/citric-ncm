@@ -53,3 +53,5 @@ Unreleased.
 
 - Flat high-level methods (`get_song`, `get_playlist`, `get_comments`, etc.)
   and their `type=`-based generic search entry point.
+- The generic `SearchResult` union and `SearchType` alias were removed from
+  `citric_ncm.types`; callers should type against the per-method result types.

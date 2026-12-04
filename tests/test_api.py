@@ -32,12 +32,12 @@ class _ReplayClient(NcmClient):
 # --------------------------------------------------------------------------- #
 
 SEARCH_CASES = {
-    "songs": ("songs", "songCount", 1),
-    "albums": ("albums", "albumCount", 10),
-    "artists": ("artists", "artistCount", 100),
-    "playlists": ("playlists", "playlistCount", 1000),
-    "mvs": ("mvs", "mvCount", 1004),
-    "podcasts": ("djRadios", "djRadiosCount", 1009),
+    "songs": ("songs", "songCount", 1, "song"),
+    "albums": ("albums", "albumCount", 10, "album"),
+    "artists": ("artists", "artistCount", 100, "artist"),
+    "playlists": ("playlists", "playlistCount", 1000, "playlist"),
+    "mvs": ("mvs", "mvCount", 1004, "mv"),
+    "podcasts": ("djRadios", "djRadiosCount", 1009, "podcast"),
 }
 
 
@@ -60,18 +60,12 @@ async def test_search_returns_the_full_entry() -> None:
 
 
 @pytest.mark.parametrize(("method_name", "case"), SEARCH_CASES.items())
-async def test_search_uses_the_collection_matching_type(method_name: str, case: tuple[str, str, int]) -> None:
-    collection, count_field, type_value = case
+async def test_search_uses_the_collection_matching_type(
+    method_name: str, case: tuple[str, str, int, str]
+) -> None:
+    collection, count_field, type_value, expected_type = case
     client = _ReplayClient({"result": {collection: [{"id": 1, "name": "x"}], count_field: 1}})
     method = getattr(client.search, method_name)
-    expected_type = {
-        "songs": "song",
-        "albums": "album",
-        "artists": "artist",
-        "playlists": "playlist",
-        "mvs": "mv",
-        "podcasts": "podcast",
-    }[method_name]
 
     result = await method("x")
 

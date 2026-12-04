@@ -10,6 +10,7 @@
 
 from __future__ import annotations
 
+import asyncio
 from typing import Any
 
 import pytest
@@ -563,3 +564,61 @@ async def test_default_config_is_used() -> None:
     assert isinstance(client.config, NcmConfig)
     assert client.config.timeout == 20.0
     assert client.cookies == {}
+
+
+# --------------------------------------------------------------------------- #
+# 并发
+# --------------------------------------------------------------------------- #
+
+
+class _ConcurrentClient(NcmClient):
+    def __init__(self, *, max_concurrency: int) -> None:
+        super().__init__(NcmConfig(min_request_interval=0, max_concurrency=max_concurrency))
+        self.active = 0
+        self.peak = 0
+
+    async def _post_once(self, url: str, route: str, payload: dict[str, Any]) -> dict[str, Any]:
+        self.active += 1
+        self.peak = max(self.peak, self.active)
+        await asyncio.sleep(0.02)
+        self.active -= 1
+        return {"code": 200}
+
+
+async def test_request_honours_max_concurrency() -> None:
+    client = _ConcurrentClient(max_concurrency=2)
+
+    await asyncio.gather(*(client.request("/api/song/detail", {}) for _ in range(4)))
+
+    assert client.peak == 2
+    await client.close()
+
+
+class _FirstRequestClient(NcmClient):
+    def __init__(self, *, max_concurrency: int) -> None:
+        super().__init__(NcmConfig(min_request_interval=0, max_concurrency=max_concurrency))
+        self.session_ids: set[int] = set()
+
+    async def _post_once(self, url: str, route: str, payload: dict[str, Any]) -> dict[str, Any]:
+        self.session_ids.add(id(self._ensure_session()))
+        await asyncio.sleep(0.02)
+        return {"code": 200}
+
+
+async def test_concurrent_first_requests_share_one_session(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    class _Session:
+        def __init__(self, **kwargs: Any) -> None:
+            self.kwargs = kwargs
+
+        async def close(self) -> None:
+            return None
+
+    monkeypatch.setattr("citric_ncm.client._core.cffi_requests.AsyncSession", _Session)
+    client = _FirstRequestClient(max_concurrency=3)
+
+    await asyncio.gather(*(client.request("/api/song/detail", {}) for _ in range(4)))
+
+    assert len(client.session_ids) == 1
+    await client.close()

@@ -39,7 +39,6 @@ class _ClientCore:
             self.config.max_concurrency,
         )
         self._session: cffi_requests.AsyncSession | None = None
-        self._session_lock = asyncio.Lock()
 
     def __repr__(self) -> str:
         return f"{type(self).__name__}(timeout={self.config.timeout!r}, cookies={sorted(self.cookies)!r})"
@@ -57,6 +56,7 @@ class _ClientCore:
             self._session = cffi_requests.AsyncSession(
                 timeout=self.config.timeout,
                 impersonate=self.config.impersonate or None,
+                max_clients=self.config.max_concurrency,
                 headers={"Referer": DOMAIN, "Origin": DOMAIN},
             )
         return self._session
@@ -148,8 +148,7 @@ class _ClientCore:
             await asyncio.sleep(delay)
 
     async def _post_once(self, url: str, route: str, payload: dict[str, Any]) -> dict[str, Any]:
-        async with self._session_lock:
-            session = self._ensure_session()
+        session = self._ensure_session()
         try:
             response = await session.post(
                 url,

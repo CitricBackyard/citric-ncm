@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from typing import TypedDict
+from typing import Any, TypedDict
 
 from .common import Song
 
@@ -21,7 +21,7 @@ class PrivateRadioResult(TypedDict, total=False):
     data: list[Song]
     tag: str
     popAdjust: bool
-    extTransMap: dict[str, object]
+    extTransMap: dict[str, Any]
 
 
 class RecentPlayResource(TypedDict, total=False):

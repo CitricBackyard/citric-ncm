@@ -32,9 +32,6 @@ class NcmConfig:
     min_request_interval: float = 0.8
     """两次请求开始之间的最小间隔（秒）。网易对频率敏感，不建议调到 0。"""
 
-    max_concurrency: int = 1
-    """同时在飞的请求数上限。默认 1；大于 1 时开始时间仍受最小间隔约束。"""
-
     max_retries: int = 2
     """遇到 ``-462`` 风控时的重试次数。"""
 
@@ -49,6 +46,9 @@ class NcmConfig:
 
     cookies: dict[str, str] = field(default_factory=dict, repr=False)
     """初始 cookie（例如手动粘进来的登录态）。``repr`` 里不显示，避免把登录态打进日志。"""
+
+    max_concurrency: int = 1
+    """同时在飞的请求数上限。默认 1；大于 1 时开始时间仍受最小间隔约束。"""
 
     def __post_init__(self) -> None:
         require_number(self.timeout, name="timeout", minimum=0, exclusive=True)

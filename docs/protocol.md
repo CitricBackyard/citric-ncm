@@ -112,9 +112,9 @@ AES 使用 PKCS#7 补位，块对齐时补一整块。
 `/api/v3/song/detail` 用新格式；`/api/v1/artist/songs` 与推荐新歌用老格式。老格式的
 `album` 还可能直接是专辑名字符串，而不是对象。
 
-搜索结果也是按类型放在不同集合里：`songs`、`albums`、`artists`、`playlists`、`mvs`，
-计数分别在 `songCount`、`albumCount` 等字段。只读 `songs` 会让搜歌手 / 专辑 / 歌单
-静默返回空结果。
+搜索结果也是按类型放在不同集合里：`songs`、`albums`、`artists`、`playlists`、`mvs`、
+`djRadios`，计数分别在 `songCount`、`albumCount`、`djRadiosCount` 等字段。只读一个
+集合会让其它类型的搜索静默返回空结果。
 
 ## cookie
 
@@ -137,5 +137,5 @@ cookie 只存在内存里：
 
 - 不含登录流程（扫码 / `eapi`）；需要登录态时由调用方自己获取 cookie 并传入。
 - 不解析 LRC；`client.song.lyrics()` 只给原样文本。
-- 不提供下载、缓存、并发批量抓取。
+- 不提供下载、缓存或批量抓取辅助；`max_concurrency` 只控制单次请求的并发上限。
 - 付费 / 会员歌曲的播放直链需要登录态；匿名请求的 `url` 是 `None`。
