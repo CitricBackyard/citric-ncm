@@ -114,6 +114,25 @@ async def test_search_default_keyword_tolerates_a_missing_data_block() -> None:
     assert await client.get_search_default_keyword() == {}
 
 
+async def test_search_suggestions_returns_the_data_block() -> None:
+    data = {"recTitle": "建议", "suggests": [{"keyword": "test"}], "recs": []}
+    client = _ReplayClient({"code": 200, "data": data})
+
+    result = await client.get_search_suggestions("test")
+
+    assert result is data
+    assert client.calls[0] == (
+        "/api/search/pc/suggest/keyword/get",
+        {"keyword": "test"},
+    )
+
+
+async def test_search_suggestions_tolerate_a_missing_data_block() -> None:
+    client = _ReplayClient({"code": 200})
+
+    assert await client.get_search_suggestions("test") == {}
+
+
 # --------------------------------------------------------------------------- #
 # 歌曲
 # --------------------------------------------------------------------------- #
@@ -454,6 +473,57 @@ async def test_toplists_v2_returns_the_raw_body() -> None:
 
     assert result is body
     assert client.calls[0] == ("/api/toplist/detail/v2", {})
+
+
+async def test_playlist_categories_returns_the_raw_body() -> None:
+    body = {"code": 200, "playlists": [{"id": 1}], "playlistIds": [1]}
+    client = _ReplayClient(body)
+
+    result = await client.get_playlist_categories()
+
+    assert result is body
+    assert client.calls[0] == ("/api/playlist/category/list", {})
+
+
+async def test_highquality_playlists_sends_paging_params() -> None:
+    body = {"code": 200, "playlists": [{"id": 1}], "more": True}
+    client = _ReplayClient(body)
+
+    result = await client.get_highquality_playlists(cat="电子", limit=5, lasttime=9)
+
+    assert result is body
+    assert client.calls[0] == (
+        "/api/playlist/highquality/list",
+        {"cat": "电子", "limit": 5, "lasttime": 9},
+    )
+
+
+async def test_highquality_playlists_rejects_negative_lasttime() -> None:
+    client = _ReplayClient({"code": 200})
+
+    with pytest.raises(ValueError, match="lasttime"):
+        await client.get_highquality_playlists(lasttime=-1)
+
+
+@pytest.mark.parametrize(("image_fm", "expected"), [(True, 1), (False, 0)])
+async def test_private_radio_maps_the_flag(image_fm: bool, expected: int) -> None:
+    body = {"code": 200, "data": [{"id": 1}]}
+    client = _ReplayClient(body)
+
+    result = await client.get_private_radio(image_fm=image_fm)
+
+    assert result is body
+    assert client.calls[0] == ("/api/v1/radio/get", {"imageFm": expected})
+
+
+async def test_recent_plays_sends_the_limit() -> None:
+    body = {"code": 200, "data": {"title": None, "resources": None}}
+    client = _ReplayClient(body)
+
+    result = await client.get_recent_plays(limit=3)
+
+    assert result is body
+    assert client.calls[0] == ("/api/pc/recent/listen/list", {"limit": 3})
 
 
 async def test_recommended_playlists_returns_full_entries() -> None:

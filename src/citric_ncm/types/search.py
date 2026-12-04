@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from typing import Literal, TypedDict
+from typing import Any, Literal, TypedDict
 
 from .common import MV, Album, Artist, Playlist, Song
 
@@ -32,6 +32,32 @@ class SearchDefaultKeywordResult(TypedDict, total=False):
 
     refreshTime: int
     keywords: list[SearchKeyword]
+
+
+class SearchSuggestItem(TypedDict, total=False):
+    keyword: str
+    highLightInfo: str
+    iconUrl: str
+    tagUrl: str | None
+    tag: str | None
+    skinType: str | None
+    resourceType: str | None
+    resourceId: str
+    resourceName: str | None
+    showText: str | None
+    alg: str
+    bizQueryInfo: str
+    logInfo: dict[str, Any]
+    relatedResource: dict[str, Any] | None
+
+
+class SearchSuggestResult(TypedDict, total=False):
+    """``get_search_suggestions()`` 的返回。"""
+
+    recTitle: str | None
+    suggests: list[SearchSuggestItem]
+    recs: list[SearchSuggestItem]
+    demote: bool | None
 
 
 class SongSearchResult(TypedDict):

@@ -21,6 +21,8 @@ All notable changes to this project are documented here. The format follows
 - Newer public endpoints: `get_search_default_keyword` for search-box defaults,
   `get_artist_songs_v2` for `/api/v2/artist/songs`, and `get_toplists_v2` for the
   grouped `/api/toplist/detail/v2` payload.
+- Discovery additions: `get_search_suggestions`, `get_playlist_categories`,
+  `get_highquality_playlists`, `get_private_radio` and `get_recent_plays`.
 - TypedDict definitions for the public response shapes in `citric_ncm.types`,
   plus `Lyrics` and `NeteaseMetadata` dataclasses. Typing is static only; no
   runtime validation dependency is required.

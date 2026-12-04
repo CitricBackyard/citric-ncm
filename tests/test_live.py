@@ -165,8 +165,23 @@ async def test_new_content_endpoints() -> None:
         default = await client.get_search_default_keyword()
         assert default["keywords"]
 
+        suggestions = await client.get_search_suggestions("test")
+        assert suggestions["suggests"]
+
         artist = await client.get_artist_songs_v2(LIVE_ARTIST_ID, limit=1)
         assert artist["songs"]
 
         charts = await client.get_toplists_v2()
         assert charts["data"]
+
+        categories = await client.get_playlist_categories()
+        assert categories["playlists"]
+
+        highquality = await client.get_highquality_playlists(limit=1)
+        assert highquality["playlists"]
+
+        radio = await client.get_private_radio()
+        assert isinstance(radio["data"], list)
+
+        recent = await client.get_recent_plays(limit=1)
+        assert "data" in recent

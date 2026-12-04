@@ -115,6 +115,59 @@ class ToplistsV2Result(TypedDict, total=False):
     data: list[ToplistV2Group]
 
 
+class PlaylistCategoriesResult(TypedDict, total=False):
+    """``get_playlist_categories()`` 的返回。"""
+
+    code: int
+    banners: list[dict[str, Any]]
+    playlists: list[Playlist]
+    playlistIds: list[int]
+    highQuality: dict[str, Any]
+    algMap: dict[str, Any]
+
+
+class HighQualityPlaylistsResult(TypedDict, total=False):
+    """``get_highquality_playlists()`` 的返回。"""
+
+    code: int
+    playlists: list[Playlist]
+    more: bool
+    lasttime: int
+    total: int
+
+
+class PrivateRadioResult(TypedDict, total=False):
+    """``get_private_radio()`` 的返回。"""
+
+    code: int
+    data: list[Song]
+    tag: str
+    popAdjust: bool
+    extTransMap: dict[str, Any]
+
+
+class RecentPlayResource(TypedDict, total=False):
+    id: int | str
+    name: str
+    type: str
+    picUrl: str
+    playCount: int
+    trackCount: int
+
+
+class RecentPlaysData(TypedDict, total=False):
+    title: str | None
+    resources: list[RecentPlayResource] | None
+
+
+class RecentPlaysResult(TypedDict, total=False):
+    """``get_recent_plays()`` 的返回。"""
+
+    code: int
+    data: RecentPlaysData
+    message: str
+
+
 @dataclass(frozen=True, slots=True)
 class Lyrics:
     """歌词：原样 LRC 文本，不解析、不截断。

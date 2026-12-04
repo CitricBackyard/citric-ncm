@@ -16,10 +16,14 @@ from ..types import (
     ArtistSongsV2Result,
     CommentsResult,
     CommentType,
+    HighQualityPlaylistsResult,
     Lyrics,
     NewSongEntry,
     Playlist,
+    PlaylistCategoriesResult,
     PlaylistResult,
+    PrivateRadioResult,
+    RecentPlaysResult,
     Song,
     SongURL,
     ToplistsResult,
@@ -292,6 +296,53 @@ class _ContentApi:
 
         body = await self.request("/api/toplist/detail/v2", {})
         return cast("ToplistsV2Result", body)
+
+    async def get_playlist_categories(self: _ClientProtocol) -> PlaylistCategoriesResult:
+        """歌单分类页：分类横幅、推荐歌单、歌单 id 与精品歌单入口。"""
+
+        body = await self.request("/api/playlist/category/list", {})
+        return cast("PlaylistCategoriesResult", body)
+
+    async def get_highquality_playlists(
+        self: _ClientProtocol,
+        *,
+        cat: str = "全部",
+        limit: int = 30,
+        lasttime: int = 0,
+    ) -> HighQualityPlaylistsResult:
+        """精品歌单，``lasttime`` 用于翻页。"""
+
+        count = _limit(limit)
+        stamp = _offset(lasttime, name="lasttime")
+        body = await self.request(
+            "/api/playlist/highquality/list",
+            {"cat": cat, "limit": count, "lasttime": stamp},
+        )
+        return cast("HighQualityPlaylistsResult", body)
+
+    async def get_private_radio(
+        self: _ClientProtocol,
+        *,
+        image_fm: bool = True,
+    ) -> PrivateRadioResult:
+        """私人 FM 推荐曲目；登录后内容会随账号变化。"""
+
+        body = await self.request(
+            "/api/v1/radio/get",
+            {"imageFm": 1 if image_fm else 0},
+        )
+        return cast("PrivateRadioResult", body)
+
+    async def get_recent_plays(
+        self: _ClientProtocol,
+        *,
+        limit: int = 30,
+    ) -> RecentPlaysResult:
+        """最近播放；匿名请求通常只得到空数据，需要登录 cookie。"""
+
+        count = _limit(limit)
+        body = await self.request("/api/pc/recent/listen/list", {"limit": count})
+        return cast("RecentPlaysResult", body)
 
     async def get_recommended_playlists(
         self: _ClientProtocol,

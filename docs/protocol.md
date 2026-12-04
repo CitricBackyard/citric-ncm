@@ -72,6 +72,7 @@ AES 使用 PKCS#7 补位，块对齐时补一整块。
 | --- | --- |
 | `search` | `/api/cloudsearch/pc` |
 | `get_search_default_keyword` | `/api/search/default/keyword/get` |
+| `get_search_suggestions` | `/api/search/pc/suggest/keyword/get` |
 | `get_song` | `/api/v3/song/detail` |
 | `get_lyrics` | `/api/song/lyric`、`/api/song/lyric/v1` |
 | `get_song_url` | `/api/song/enhance/player/url/v1` |
@@ -82,6 +83,10 @@ AES 使用 PKCS#7 补位，块对齐时补一整块。
 | `get_comments` | `/api/v1/resource/hotcomments/<rid>`、`/api/v1/resource/comments/<rid>` |
 | `get_toplists` | `/api/toplist` |
 | `get_toplists_v2` | `/api/toplist/detail/v2` |
+| `get_playlist_categories` | `/api/playlist/category/list` |
+| `get_highquality_playlists` | `/api/playlist/highquality/list` |
+| `get_private_radio` | `/api/v1/radio/get` |
+| `get_recent_plays` | `/api/pc/recent/listen/list` |
 | `get_recommended_playlists` | `/api/personalized/playlist` |
 | `get_new_songs` | `/api/personalized/newsong` |
 

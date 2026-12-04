@@ -14,6 +14,7 @@
 | --- | --- | --- |
 | `await client.search(keywords, *, type="song", limit=30, offset=0)` | `SearchResult` | 搜歌曲 / 专辑 / 歌手 / 歌单 / MV |
 | `await client.get_search_default_keyword()` | `SearchDefaultKeywordResult` | 搜索框默认词 / 热词 |
+| `await client.get_search_suggestions(keyword)` | `SearchSuggestResult` | 搜索联想 |
 | `await client.get_song(song_id)` | `Song` | 歌曲详情的原始条目 |
 | `await client.get_lyrics(song_id, *, word_by_word=False)` | `Lyrics` | 原样 LRC，不解析不截断 |
 | `await client.get_song_url(song_id, *, level="standard")` | `SongURL` | 播放直链的原始条目 |
@@ -24,6 +25,10 @@
 | `await client.get_comments(resource_id, *, type="song", limit=20, offset=0)` | `CommentsResult` | 热评 + 按时间倒序的最新评论 |
 | `await client.get_toplists()` | `ToplistsResult` | 所有排行榜的原始响应 |
 | `await client.get_toplists_v2()` | `ToplistsV2Result` | 新版权榜分组，含每榜前三首 |
+| `await client.get_playlist_categories()` | `PlaylistCategoriesResult` | 歌单分类与推荐入口 |
+| `await client.get_highquality_playlists(*, cat="全部", limit=30, lasttime=0)` | `HighQualityPlaylistsResult` | 精品歌单，`lasttime` 翻页 |
+| `await client.get_private_radio(*, image_fm=True)` | `PrivateRadioResult` | 私人 FM 推荐 |
+| `await client.get_recent_plays(*, limit=30)` | `RecentPlaysResult` | 最近播放，需要登录 cookie |
 | `await client.get_recommended_playlists(*, limit=10)` | `list[Playlist]` | 推荐歌单 |
 | `await client.get_new_songs(*, limit=10)` | `list[NewSongEntry]` | 推荐新歌 |
 | `await client.request(route, data=None)` | `dict[str, Any]` | 任意 `/api/` 或 `/weapi/` 路由 |

@@ -13,6 +13,7 @@ from ..types import (
     PlaylistSearchResult,
     SearchDefaultKeywordResult,
     SearchResult,
+    SearchSuggestResult,
     SearchType,
     SongSearchResult,
 )
@@ -116,5 +117,21 @@ class _SearchApi:
         data = body.get("data")
         return cast(
             "SearchDefaultKeywordResult",
+            data if isinstance(data, dict) else {},
+        )
+
+    async def get_search_suggestions(
+        self: _ClientProtocol,
+        keyword: str,
+    ) -> SearchSuggestResult:
+        """搜索联想，返回 ``suggests`` / ``recs`` 等原始字段。"""
+
+        body = await self.request(
+            "/api/search/pc/suggest/keyword/get",
+            {"keyword": keyword},
+        )
+        data = body.get("data")
+        return cast(
+            "SearchSuggestResult",
             data if isinstance(data, dict) else {},
         )
