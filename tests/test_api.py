@@ -393,6 +393,7 @@ async def test_album_returns_the_full_songs() -> None:
     assert result["album"]["name"] == "测试专辑"
     assert [song["name"] for song in result["songs"]] == ["一", "二", "三"]
     assert result["songs_truncated"] is False
+    assert client.calls[0] == ("/api/v1/album/1", {})
 
 
 async def test_album_respects_track_limit_and_offset() -> None:

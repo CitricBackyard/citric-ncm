@@ -22,7 +22,7 @@ from .metadata import KEY_163_PREFIX, NeteaseMetadata, decrypt_163_key
 from .types import Lyrics, WordLyrics
 
 #: 版本号只有一个事实来源；pyproject 的 dynamic version 也从这里读。
-__version__ = "0.2.0a1"
+__version__ = "0.2.0"
 
 __all__ = [
     "KEY_163_PREFIX",

@@ -10,7 +10,7 @@ from ...errors import NcmError, NcmNotFoundError
 from ...types import Album, AlbumResult, AlbumStatsResult, Song
 from .._helpers import _dict_entries, _numeric_id, _page
 from .._protocol import _ClientProtocol
-from .._routes import ALBUM_DETAIL, ALBUM_DYNAMIC
+from .._routes import ALBUM_DETAIL, ALBUM_STATS
 
 
 class AlbumApi:
@@ -24,7 +24,7 @@ class AlbumApi:
 
         numeric_id = _numeric_id(album_id, name="album_id")
         body = await self._client.request(
-            ALBUM_DYNAMIC,
+            ALBUM_STATS,
             {"id": numeric_id},
         )
         return cast("AlbumStatsResult", body)
@@ -46,7 +46,7 @@ class AlbumApi:
             body = await self._client.request(route, {})
         except NcmError as exc:
             if exc.code == 404:
-                raise NcmNotFoundError(route, message=exc.message) from exc
+                raise NcmNotFoundError(route, code=exc.code, message=exc.message) from exc
             raise
         album = body.get("album")
         if not isinstance(album, dict) or not (album.get("id") or album.get("name")):

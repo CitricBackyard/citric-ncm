@@ -54,8 +54,9 @@ body），不承诺统一的 envelope。返回类型定义在
 - `PlaylistResult.tracks_truncated` / `AlbumResult.songs_truncated` 表示当前页之后还有
   内容，配合 `track_offset` / `track_limit` 翻页；`PlaylistResult.track_offset` 和
   `AlbumResult.songs_offset` 记录本次起点。
-- 歌单/专辑结果里的 `tracks` / `songs` 以顶层字段为准；嵌套的原始歌单条目也可能带
-  服务端预览列表，不要用它判断完整曲目。
+- 歌单/专辑结果里的顶层 `tracks` / `songs` 是本次分页的规范结果；嵌套的
+  `playlist["tracks"]` / `album["songs"]` 会被同步为同一页，不要另外从嵌套字段
+  判断完整曲目。
 - `song.url()` 的 `level` 会做白名单校验；服务端可能因账号/版权降级，返回条目里的
   `level` / `encodeType` 以服务端为准。不可用时 `url` 和部分字段会是 `None`。
 - 歌单曲目按批取（每批 500 首），顺序按 `trackIds` 还原；已下架的曲目会跳过。

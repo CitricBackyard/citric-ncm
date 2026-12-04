@@ -23,8 +23,8 @@ from .._protocol import _ClientProtocol
 from .._routes import (
     PLAYLIST_CATEGORIES,
     PLAYLIST_DETAIL,
-    PLAYLIST_DYNAMIC,
     PLAYLIST_HIGH_QUALITY,
+    PLAYLIST_STATS,
     PLAYLIST_TAGS,
     SONG_DETAIL,
 )
@@ -57,7 +57,7 @@ class PlaylistApi:
             body = await self._client.request(route, {"id": str(numeric_id), "n": 100000, "s": 8})
         except NcmError as exc:
             if exc.code == 404:
-                raise NcmNotFoundError(route, message=exc.message) from exc
+                raise NcmNotFoundError(route, code=exc.code, message=exc.message) from exc
             raise
         playlist = body.get("playlist")
         if not isinstance(playlist, dict) or not (playlist.get("id") or playlist.get("name")):
@@ -107,7 +107,7 @@ class PlaylistApi:
 
         numeric_id = _numeric_id(playlist_id, name="playlist_id")
         body = await self._client.request(
-            PLAYLIST_DYNAMIC,
+            PLAYLIST_STATS,
             {"id": numeric_id},
         )
         return cast("PlaylistStatsResult", body)

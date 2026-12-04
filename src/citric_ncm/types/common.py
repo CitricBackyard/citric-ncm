@@ -19,17 +19,18 @@ class Artist(TypedDict, total=False):
 
 class Album(TypedDict, total=False):
     id: int
-    name: str
+    name: str | None
     artists: list[Artist]
     ar: list[Artist]
     size: int
     publishTime: int
-    company: str
+    company: str | None
     picUrl: str
-    blurPicUrl: str
+    blurPicUrl: str | None
     description: str
-    subType: str
-    type: str
+    subType: str | None
+    type: str | None
+    songs: list[Song] | None
 
 
 class Song(TypedDict, total=False):
@@ -87,13 +88,13 @@ class Playlist(TypedDict, total=False):
     commentCount: int
     coverImgUrl: str
     picUrl: str
-    description: str
+    description: str | None
     trackIds: list[TrackId] | None
     tracks: list[Song] | None
     updateTime: int
     createTime: int
     tags: list[str] | None
-    subscribed: bool
+    subscribed: bool | None
 
 
 class MV(TypedDict, total=False):

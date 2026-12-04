@@ -4,30 +4,31 @@ All notable changes to this project are documented here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and the project uses
 [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
-## [Unreleased]
-
-Target release: `0.2.0a1` (not tagged).
+## [0.2.0] - 2026-12-05
 
 ### Added
 
 - `client.song.chorus`, `client.comments.carousel`, `client.playlist.tags`,
   `client.playlist.stats`, `client.album.stats` and `client.search.charts`,
   with matching TypedDict result types.
+- `comments.carousel` now exposes cursor pagination and uses the trimmed
+  `CarouselComment` type instead of a full comment.
 
 ### Changed
 
 - `client.song.lyrics()` now only calls `/api/song/lyric` and returns
   `Lyrics`; `client.song.word_lyrics()` calls `/api/song/lyric/v1` and returns
-  the new `WordLyrics` type.
+  the new `WordLyrics` type. Both return the normalized integer ID.
 - Normalized version-suffixed method names: `artist.songs()` now uses the v2
   endpoint, `artist.songs_legacy()` keeps v1, and `toplists.groups()` replaces
   `toplists.v2()`. Corresponding result types dropped their version suffixes.
 - `client.search.podcasts()` no longer exposes `limit`/`offset`; the endpoint
   returns a fixed 10-item block.
 - `playlist.get()` and `album.get()` map API 404 responses to
-  `NcmNotFoundError`.
+  `NcmNotFoundError`; nested `tracks` / `songs` are synchronized with the
+  page returned in the result envelope.
 - `song.url()` validates `level`; `SongURL` fields now model unavailable
-  entries (`None`) and `_numeric_id()` rejects floats instead of truncating.
+  entries (`None`), and IDs reject float values instead of truncating.
 - Result docs/types were tightened for nullable fields, carousel comments,
   chart item types and nested playlist tracks.
 - Domain facades are class-level properties, so `NcmClient` introspection and
@@ -39,6 +40,8 @@ Target release: `0.2.0a1` (not tagged).
 - Missing `data` blocks in search defaults/suggestions now raise
   `NcmResponseError` instead of silently returning `{}`.
 - `AlbumResult` gained `songs_offset` to match playlist pagination metadata.
+- Anonymous or expired `auth.refresh()` errors now explain that login is
+  required instead of surfacing an opaque 301.
 
 ### Removed
 

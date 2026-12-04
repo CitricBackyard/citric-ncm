@@ -7,7 +7,7 @@
 from __future__ import annotations
 
 ALBUM_DETAIL = "/api/v1/album/{album_id}"
-ALBUM_DYNAMIC = "/api/album/detail/dynamic"
+ALBUM_STATS = "/api/album/detail/dynamic"
 
 ARTIST_SONGS = "/api/v2/artist/songs"
 ARTIST_SONGS_LEGACY = "/api/v1/artist/songs"
@@ -25,7 +25,7 @@ DISCOVERY_NEW_SONGS = "/api/personalized/newsong"
 
 PLAYLIST_DETAIL = "/api/v6/playlist/detail"
 PLAYLIST_TAGS = "/api/playlist/tags"
-PLAYLIST_DYNAMIC = "/api/playlist/detail/dynamic"
+PLAYLIST_STATS = "/api/playlist/detail/dynamic"
 PLAYLIST_CATEGORIES = "/api/playlist/category/list"
 PLAYLIST_HIGH_QUALITY = "/api/playlist/highquality/list"
 

@@ -10,14 +10,15 @@ uv sync --group dev
 
 ## 包结构
 
-- `src/citric_ncm/client/`：`_core.py` 管传输、cookie、节流与重试；`domains/` 按资源
-  领域放 facade（song / album / artist / playlist / podcast / search / comments /
-  toplists / discovery / auth），`__init__.py` 把它们组合成 `NcmClient`。
+- `src/citric_ncm/client/`：`_core.py` 管传输、cookie、节流与重试；`_routes.py` 集中
+  所有内部路由路径；`domains/` 按资源领域放 facade（song / album / artist / playlist /
+  podcast / search / comments / toplists / discovery / auth），`__init__.py` 把它们
+  组合成 `NcmClient`。
 - `src/citric_ncm/types/`：按领域拆分响应类型（album / artist / auth / comments /
   discovery / playlist / podcast / search / song / toplists，共享实体在 `common`），
   `__init__.py` 负责统一再导出。
-- 新增一组接口时优先放进对应领域的 facade 和类型模块，避免继续把 `client/__init__.py`
-  堆大。
+- 新增一组接口时优先放进对应领域的 facade 和类型模块，并把路径加到 `_routes.py`；
+  避免继续把 `client/__init__.py` 堆大。
 
 ## 检查
 

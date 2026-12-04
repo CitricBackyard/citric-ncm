@@ -26,17 +26,17 @@ class ToplistsResult(TypedDict, total=False):
 
 class ToplistGroupTrack(TypedDict, total=False):
     first: str
-    second: str
+    second: str | None
 
 
 class ToplistGroupRank(TypedDict, total=False):
     trackId: int
-    itemId: int | None
+    itemId: int | str | None
     itemName: str | None
     rank: int
     lastRank: int
     songName: str
-    artistName: str
+    artistName: str | None
     coverImgUrl: str
 
 
@@ -44,15 +44,15 @@ class ToplistGroupItem(TypedDict, total=False):
     name: str
     nameShowStyle: str
     updateFrequency: str
-    coverUrl: str
+    coverUrl: str | None
     targetUrl: str | None
     frontTargetUrl: str | None
     coverImgId: int
     targetType: str
     id: int
     logName: str | None
-    tracks: list[ToplistGroupTrack]
-    trackRankList: list[ToplistGroupRank]
+    tracks: list[ToplistGroupTrack] | None
+    trackRankList: list[ToplistGroupRank] | None
 
 
 class ToplistGroup(TypedDict, total=False):

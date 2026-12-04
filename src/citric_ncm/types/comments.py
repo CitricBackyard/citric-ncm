@@ -6,7 +6,7 @@ from typing import Literal, TypedDict
 
 from .common import Comment
 
-#: ``client.comments.get(type=...)`` 认的值。
+#: ``client.comments.get(resource_type=...)`` 认的值。
 CommentType = Literal["song", "album", "playlist", "mv", "program"]
 
 __all__ = ["CarouselComment", "CommentCarouselData", "CommentCarouselResult", "CommentType", "CommentsResult"]
