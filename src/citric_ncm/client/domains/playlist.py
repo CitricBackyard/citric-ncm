@@ -113,16 +113,16 @@ class PlaylistApi:
     async def high_quality(
         self,
         *,
-        cat: str = "全部",
+        category: str = "全部",
         limit: int = 30,
-        lasttime: int = 0,
+        last_timestamp: int = 0,
     ) -> HighQualityPlaylistsResult:
-        """精品歌单，``lasttime`` 用于翻页。"""
+        """精品歌单，``last_timestamp`` 用于向后翻页。"""
 
         count = _limit(limit)
-        stamp = _offset(lasttime, name="lasttime")
+        stamp = _offset(last_timestamp, name="last_timestamp")
         body = await self._client.request(
             "/api/playlist/highquality/list",
-            {"cat": cat, "limit": count, "lasttime": stamp},
+            {"cat": category, "limit": count, "lasttime": stamp},
         )
         return cast("HighQualityPlaylistsResult", body)

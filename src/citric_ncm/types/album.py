@@ -14,6 +14,7 @@ class AlbumResult(TypedDict):
 
     album: Album
     songs: list[Song]
+    songs_offset: int
     songs_truncated: bool
 
 

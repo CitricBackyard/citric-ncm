@@ -46,6 +46,7 @@ def test_client_exposes_domain_namespaces() -> None:
         "auth",
     ):
         assert hasattr(client, name), name
+        assert isinstance(getattr(NcmClient, name), property), name
 
     assert callable(client.song.get)
     assert callable(client.search.podcasts)

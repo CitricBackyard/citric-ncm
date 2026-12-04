@@ -6,6 +6,7 @@ from typing import Any, cast
 
 from ..._validation import limit as _limit
 from ..._validation import offset as _offset
+from ...errors import NcmResponseError
 from ...types import (
     AlbumSearchResult,
     ArtistSearchResult,
@@ -128,25 +129,22 @@ class SearchApi:
     async def default_keyword(self) -> SearchDefaultKeywordResult:
         """搜索框的默认词 / 热词，返回 ``refreshTime`` 与 ``keywords``。"""
 
-        body = await self._client.request("/api/search/default/keyword/get", {})
+        route = "/api/search/default/keyword/get"
+        body = await self._client.request(route, {})
         data = body.get("data")
-        return cast(
-            "SearchDefaultKeywordResult",
-            data if isinstance(data, dict) else {},
-        )
+        if not isinstance(data, dict):
+            raise NcmResponseError(route, None, "response contains no data block")
+        return cast("SearchDefaultKeywordResult", data)
 
     async def suggestions(self, keyword: str) -> SearchSuggestResult:
         """搜索联想，返回 ``suggests`` / ``recs`` 等原始字段。"""
 
-        body = await self._client.request(
-            "/api/search/pc/suggest/keyword/get",
-            {"keyword": keyword},
-        )
+        route = "/api/search/pc/suggest/keyword/get"
+        body = await self._client.request(route, {"keyword": keyword})
         data = body.get("data")
-        return cast(
-            "SearchSuggestResult",
-            data if isinstance(data, dict) else {},
-        )
+        if not isinstance(data, dict):
+            raise NcmResponseError(route, None, "response contains no data block")
+        return cast("SearchSuggestResult", data)
 
     async def charts(self) -> SearchChartsResult:
         """搜索页榜单入口与热词。"""

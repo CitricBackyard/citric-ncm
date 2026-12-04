@@ -41,13 +41,13 @@ class CommentsApi:
         self,
         resource_id: int | str,
         *,
-        type: CommentType = "song",
+        resource_type: CommentType = "song",
         limit: int = 20,
         offset: int = 0,
     ) -> CommentsResult:
         """评论：热评与按时间倒序的最新评论。"""
 
-        type_key = _normalise_type(type, _COMMENT_TYPES)
+        type_key = _normalise_type(resource_type, _COMMENT_TYPES, name="resource_type")
         template = _COMMENT_TYPES[type_key]
 
         numeric_id = _numeric_id(resource_id, name="resource_id")

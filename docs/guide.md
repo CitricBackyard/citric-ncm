@@ -28,14 +28,14 @@ body），不承诺统一的 envelope。返回类型定义在
 | `await client.song.url(song_id, *, level="standard")` | `SongURL` | 播放直链；支持 standard / higher / exhigh / lossless / hires / jyeffect / sky / jymaster |
 | `await client.playlist.get(playlist_id, *, track_limit=None, track_offset=0)` | `PlaylistResult` | 歌单元数据 + 完整曲目，按歌单顺序 |
 | `await client.playlist.categories()` | `PlaylistCategoriesResult` | 歌单分类与推荐入口 |
-| `await client.playlist.high_quality(*, cat="全部", limit=30, lasttime=0)` | `HighQualityPlaylistsResult` | 精品歌单，`lasttime` 翻页 |
+| `await client.playlist.high_quality(*, category="全部", limit=30, last_timestamp=0)` | `HighQualityPlaylistsResult` | 精品歌单，`last_timestamp` 翻页 |
 | `await client.playlist.tags()` | `PlaylistTagsResult` | 歌单标签与分类 |
 | `await client.playlist.stats(playlist_id)` | `PlaylistStatsResult` | 歌单动态计数 |
 | `await client.album.get(album_id, *, track_limit=None, track_offset=0)` | `AlbumResult` | 专辑元数据 + 完整歌曲 |
 | `await client.album.stats(album_id)` | `AlbumStatsResult` | 专辑动态计数 |
 | `await client.artist.songs(artist_id, *, limit=30, offset=0)` | `ArtistSongsResult` | 歌手作品（当前 v2 接口） |
 | `await client.artist.songs_legacy(artist_id, *, limit=30, offset=0)` | `ArtistSongsLegacyResult` | 歌手作品的旧版 v1 接口 |
-| `await client.comments.get(resource_id, *, type="song", limit=20, offset=0)` | `CommentsResult` | 热评 + 按时间倒序的最新评论 |
+| `await client.comments.get(resource_id, *, resource_type="song", limit=20, offset=0)` | `CommentsResult` | 热评 + 按时间倒序的最新评论 |
 | `await client.comments.carousel(song_id, *, cursor=1)` | `CommentCarouselResult` | 跨歌曲热门评论轮播，`cursor` 翻页 |
 | `await client.toplists.get()` | `ToplistsResult` | 所有排行榜的原始响应 |
 | `await client.toplists.groups()` | `ToplistsGroupsResult` | 按分类分组的榜单，含榜单曲目与排名 |
@@ -52,13 +52,14 @@ body），不承诺统一的 envelope。返回类型定义在
 
 - `track_limit=None` 表示从 `track_offset` 开始的全部曲目；`0` 只取元数据；正数是上限。
 - `PlaylistResult.tracks_truncated` / `AlbumResult.songs_truncated` 表示当前页之后还有
-  内容，配合 `track_offset` / `track_limit` 翻页。
+  内容，配合 `track_offset` / `track_limit` 翻页；`PlaylistResult.track_offset` 和
+  `AlbumResult.songs_offset` 记录本次起点。
 - 歌单/专辑结果里的 `tracks` / `songs` 以顶层字段为准；嵌套的原始歌单条目也可能带
   服务端预览列表，不要用它判断完整曲目。
 - `song.url()` 的 `level` 会做白名单校验；服务端可能因账号/版权降级，返回条目里的
   `level` / `encodeType` 以服务端为准。不可用时 `url` 和部分字段会是 `None`。
 - 歌单曲目按批取（每批 500 首），顺序按 `trackIds` 还原；已下架的曲目会跳过。
-- `client.comments.get` 的 `type` 会做 `strip().lower()`，拼写错误抛 `ValueError`。
+- `client.comments.get` 的 `resource_type` 会做 `strip().lower()`，拼写错误抛 `ValueError`。
 
 ## API 组织
 

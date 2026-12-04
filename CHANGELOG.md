@@ -30,6 +30,15 @@ Target release: `0.2.0a0` (not tagged).
   entries (`None`) and `_numeric_id()` rejects floats instead of truncating.
 - Result docs/types were tightened for nullable fields, carousel comments,
   chart item types and nested playlist tracks.
+- Domain facades are class-level properties, so `NcmClient` introspection and
+  generated docs expose `song`, `album`, `artist`, `playlist`, `podcast`,
+  `search`, `comments`, `toplists`, `discovery` and `auth`.
+- Renamed raw API-facing parameters to semantic names:
+  `playlist.high_quality(category=..., last_timestamp=...)` and
+  `comments.get(resource_type=...)`.
+- Missing `data` blocks in search defaults/suggestions now raise
+  `NcmResponseError` instead of silently returning `{}`.
+- `AlbumResult` gained `songs_offset` to match playlist pagination metadata.
 
 ### Removed
 

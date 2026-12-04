@@ -103,10 +103,11 @@ async def test_search_default_keyword_returns_the_data_block() -> None:
     assert client.calls[0] == ("/api/search/default/keyword/get", {})
 
 
-async def test_search_default_keyword_tolerates_a_missing_data_block() -> None:
+async def test_search_default_keyword_rejects_a_missing_data_block() -> None:
     client = _ReplayClient({"code": 200})
 
-    assert await client.search.default_keyword() == {}
+    with pytest.raises(NcmResponseError, match="data block"):
+        await client.search.default_keyword()
 
 
 async def test_search_suggestions_returns_the_data_block() -> None:
@@ -122,10 +123,11 @@ async def test_search_suggestions_returns_the_data_block() -> None:
     )
 
 
-async def test_search_suggestions_tolerate_a_missing_data_block() -> None:
+async def test_search_suggestions_reject_a_missing_data_block() -> None:
     client = _ReplayClient({"code": 200})
 
-    assert await client.search.suggestions("test") == {}
+    with pytest.raises(NcmResponseError, match="data block"):
+        await client.search.suggestions("test")
 
 
 # --------------------------------------------------------------------------- #
@@ -399,6 +401,7 @@ async def test_album_respects_track_limit_and_offset() -> None:
     result = await client.album.get(1, track_limit=1, track_offset=1)
 
     assert [song["id"] for song in result["songs"]] == [2]
+    assert result["songs_offset"] == 1
     assert result["songs_truncated"] is True
 
 
@@ -470,7 +473,7 @@ async def test_comments_returns_hot_and_latest() -> None:
         {"comments": [{"commentId": 2}], "total": 200, "more": True},
     )
 
-    result = await client.comments.get(7, type="song", limit=3)
+    result = await client.comments.get(7, resource_type="song", limit=3)
 
     assert result["type"] == "song"
     assert result["total"] == 200
@@ -507,7 +510,7 @@ async def test_comments_keeps_a_zero_latest_total() -> None:
 async def test_comments_rid_prefix_per_type(type_key: str, prefix: str) -> None:
     client = _ReplayClient({"hotComments": []}, {"comments": []})
 
-    await cast(Any, client).comments.get(7, type=type_key)
+    await cast(Any, client).comments.get(7, resource_type=type_key)
 
     assert client.calls[0][0].endswith(f"{prefix}7")
 
@@ -515,7 +518,7 @@ async def test_comments_rid_prefix_per_type(type_key: str, prefix: str) -> None:
 async def test_comments_normalises_type() -> None:
     client = _ReplayClient({"hotComments": []}, {"comments": []})
 
-    result = await cast(Any, client).comments.get(7, type=" Song ")
+    result = await cast(Any, client).comments.get(7, resource_type=" Song ")
 
     assert result["type"] == "song"
     assert client.calls[0][0].endswith("R_SO_4_7")
@@ -524,8 +527,8 @@ async def test_comments_normalises_type() -> None:
 async def test_comments_rejects_unknown_type() -> None:
     client = _ReplayClient({})
 
-    with pytest.raises(ValueError, match="type must be one of"):
-        await cast(Any, client).comments.get(7, type="book")
+    with pytest.raises(ValueError, match="resource_type must be one of"):
+        await cast(Any, client).comments.get(7, resource_type="book")
 
     assert client.calls == []
 
@@ -568,7 +571,7 @@ async def test_highquality_playlists_sends_paging_params() -> None:
     body = {"code": 200, "playlists": [{"id": 1}], "more": True}
     client = _ReplayClient(body)
 
-    result = await client.playlist.high_quality(cat="电子", limit=5, lasttime=9)
+    result = await client.playlist.high_quality(category="电子", limit=5, last_timestamp=9)
 
     assert result is body
     assert client.calls[0] == (
@@ -577,11 +580,11 @@ async def test_highquality_playlists_sends_paging_params() -> None:
     )
 
 
-async def test_highquality_playlists_rejects_negative_lasttime() -> None:
+async def test_highquality_playlists_rejects_negative_last_timestamp() -> None:
     client = _ReplayClient({"code": 200})
 
-    with pytest.raises(ValueError, match="lasttime"):
-        await client.playlist.high_quality(lasttime=-1)
+    with pytest.raises(ValueError, match="last_timestamp"):
+        await client.playlist.high_quality(last_timestamp=-1)
 
 
 @pytest.mark.parametrize(("image_fm", "expected"), [(True, 1), (False, 0)])

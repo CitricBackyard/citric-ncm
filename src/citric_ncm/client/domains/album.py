@@ -57,5 +57,6 @@ class AlbumApi:
         return {
             "album": cast("Album", album),
             "songs": cast("list[Song]", selected),
+            "songs_offset": offset,
             "songs_truncated": truncated,
         }

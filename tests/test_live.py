@@ -49,6 +49,7 @@ LIVE_PODCAST_KEYWORD = "播客"
 
 LIVE_KEYWORD = "3R2"
 LIVE_SONG_ID = 413740522
+LIVE_WORD_SONG_ID = 1947584923
 LIVE_ALBUM_ID = 34700355
 LIVE_ARTIST_ID = 813403
 
@@ -136,13 +137,17 @@ async def test_song_endpoints() -> None:
         assert word_lyrics.id == LIVE_SONG_ID
         assert word_lyrics.raw
 
+        word_track = await client.song.word_lyrics(LIVE_WORD_SONG_ID)
+        assert word_track.id == LIVE_WORD_SONG_ID
+        assert word_track.yrc, "expected this reference track to have word-level lyrics"
+
         url = await client.song.url(LIVE_SONG_ID)
         assert url["url"], "expected the reference track to be playable anonymously"
 
         chorus = await client.song.chorus(LIVE_SONG_ID)
         assert chorus["chorus"]
 
-        comments = await client.comments.get(LIVE_SONG_ID, type="song", limit=2)
+        comments = await client.comments.get(LIVE_SONG_ID, resource_type="song", limit=2)
         assert comments["type"] == "song"
         assert comments["resource_id"] == LIVE_SONG_ID
 
