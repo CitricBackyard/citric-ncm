@@ -24,5 +24,8 @@ All notable changes to this project are documented here. The format follows
   downloaded music files, including `music:` and `dj:` payloads.
 - In-memory cookie handling driven by the caller; no configuration files and
   no writes to the user's home directory.
-- Offline test suite plus opt-in live network tests (`CITRIC_NCM_LIVE=1`),
-  Ruff/ty configuration and CI for Python 3.10 through 3.15. CI stays offline.
+- Offline test suite plus opt-in live network tests (`CITRIC_NCM_LIVE=1`) that
+  cover search types, songs/lyrics/playback URLs, comments, albums/artists/
+  playlists, toplists and recommendations, and dump raw responses to the
+  ignored `samples/` directory. CI stays offline.
+- Ruff/ty configuration and CI for Python 3.10 through 3.15.

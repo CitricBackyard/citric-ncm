@@ -52,6 +52,9 @@ coverage.xml
 .pytest_cache/
 cover/
 
+# Live test raw response samples
+samples/
+
 # Translations
 *.mo
 *.pot
