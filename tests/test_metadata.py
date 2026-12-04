@@ -93,6 +93,15 @@ def test_rejects_plaintext_without_type_prefix() -> None:
         decrypt_163_key(vector)
 
 
+def test_ignores_trailing_bytes_after_the_json() -> None:
+    # 部分文件标签在 JSON 后面还有填充或垃圾内容；只取第一个 JSON 对象。
+    vector = _encrypt(b'music:{"musicId": 1}\x00garbage')
+
+    metadata = decrypt_163_key(vector)
+
+    assert metadata.data == {"musicId": 1}
+
+
 def test_rejects_invalid_json() -> None:
     vector = _encrypt(b"music:not json")
 

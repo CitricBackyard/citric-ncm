@@ -61,6 +61,22 @@ def _unpad(data: bytes) -> bytes:
     return data[:-pad]
 
 
+def _parse_payload(payload: str) -> dict[str, Any]:
+    """解析第一个 JSON 对象，忽略尾部的多余字节。
+
+    部分文件标签在 JSON 之后还带一点填充 / 垃圾内容；这里只取第一个完整 JSON 值，
+    不依赖"找最后一个 ``}``"这种启发式。
+    """
+
+    try:
+        value, _ = json.JSONDecoder().raw_decode(payload.lstrip())
+    except json.JSONDecodeError as exc:
+        raise ValueError("163key payload is not valid JSON") from exc
+    if not isinstance(value, dict):
+        raise ValueError(f"163key payload must be a JSON object, got {type(value).__name__}")
+    return value
+
+
 def decrypt_163_key(value: str | bytes) -> NeteaseMetadata:
     """解密 ``163 key(Don't modify):...`` 元数据。
 
@@ -102,11 +118,4 @@ def decrypt_163_key(value: str | bytes) -> NeteaseMetadata:
     if not separator or not prefix:
         raise ValueError("163key payload has no type prefix (expected 'music:' or 'dj:')")
 
-    try:
-        data = json.loads(payload)
-    except json.JSONDecodeError as exc:
-        raise ValueError("163key payload is not valid JSON") from exc
-    if not isinstance(data, dict):
-        raise ValueError(f"163key payload must be a JSON object, got {type(data).__name__}")
-
-    return NeteaseMetadata(type=prefix, data=data)
+    return NeteaseMetadata(type=prefix, data=_parse_payload(payload))
