@@ -19,6 +19,30 @@ uv run pytest
 
 测试是离线的，不访问真实接口；网络行为用替换 `request` / `_post_once` 的替身验证。
 
+## 真实请求联测
+
+默认全部离线。需要联测时跑全量（覆盖率门槛也保留）：
+
+```bash
+CITRIC_NCM_LIVE=1 uv run pytest
+```
+
+只跑 live 用例时记得关掉覆盖率门槛：
+
+```bash
+CITRIC_NCM_LIVE=1 uv run pytest tests/test_live.py --no-cov
+```
+
+Windows PowerShell：
+
+```powershell
+$env:CITRIC_NCM_LIVE='1'; uv run pytest
+$env:CITRIC_NCM_LIVE='1'; uv run pytest tests/test_live.py --no-cov
+```
+
+这会匿名请求搜索、歌曲详情和歌词，可能被 `-462` 风控挡住；失败时先换出口或稍后再试。
+CI 不设置这个环境变量，所以 live 用例默认跳过。
+
 ## 构建
 
 ```bash
