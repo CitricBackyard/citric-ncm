@@ -5,6 +5,7 @@ from __future__ import annotations
 from typing import cast
 
 from ...types import TokenRefreshResult
+from .._helpers import COOKIE_DOMAIN
 from .._protocol import _ClientProtocol
 
 _DEFAULT_OS = "pc"
@@ -25,7 +26,8 @@ class AuthApi:
         """
 
         cookies = self._client.cookies
-        cookies.setdefault("os", _DEFAULT_OS)
-        cookies.setdefault("appver", _DEFAULT_APPVER)
+        for name, value in (("os", _DEFAULT_OS), ("appver", _DEFAULT_APPVER)):
+            if not cookies.get(name):
+                cookies.set(name, value, domain=COOKIE_DOMAIN)
         body = await self._client.request("/api/login/token/refresh", {})
         return cast("TokenRefreshResult", body)

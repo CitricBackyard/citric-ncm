@@ -619,6 +619,8 @@ async def test_auth_refresh_adds_os_appver_and_returns_the_body() -> None:
     assert client.calls[0] == ("/api/login/token/refresh", {})
     assert client.cookies["os"] == "pc"
     assert client.cookies["appver"] == "2.10.13"
+    defaults = [cookie for cookie in client.cookies.jar if cookie.name in {"os", "appver"}]
+    assert {cookie.domain for cookie in defaults} == {".music.163.com"}
 
 
 async def test_auth_refresh_keeps_existing_os_appver() -> None:

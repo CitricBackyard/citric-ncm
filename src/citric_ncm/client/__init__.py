@@ -50,7 +50,8 @@ class NcmClient(_ClientCore):
     - **节流**：接口本身没有限速，而网易对频率敏感，所以统一套一层最小间隔。
     - **退避**：``-462`` 是风控，可能一闪而过也可能粘一阵，按指数退避再来一两次；
       网络层失败另有一份额度，两者不互相挤占。
-    - **cookie**：服务端下发的字段（尤其 ``NMTID``）会留在内存里，后续请求带上。
+    - **cookie**：``client.cookies`` 是带属性的内存 jar，session 与 client 共享；服务端
+      下发的 ``Set-Cookie`` 由 curl 按 domain/path/expiry 维护。
 
     领域入口：
 

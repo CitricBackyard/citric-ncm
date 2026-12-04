@@ -152,8 +152,9 @@ asyncio.run(main())
 用户目录；`__csrf` 会自动塞进每次请求的 `csrf_token`。
 
 客户端不会主动续期 `MUSIC_U`；登录态需要续期时调用 `client.auth.refresh()`：它会补上
-缺失的 `os=pc` / `appver=2.10.13`，调用 `/weapi/login/token/refresh`，并把新的
-`MUSIC_U` / `__csrf` 写回同一个 cookie jar。没有登录 cookie 时这个调用会失败。
+缺失的 `os=pc` / `appver=2.10.13`，以 route `/api/login/token/refresh` 调用
+`/weapi/login/token/refresh`，并把新的 `MUSIC_U` / `__csrf` 写回同一个 cookie jar。
+没有登录 cookie 时这个调用会失败。
 
 匿名态下搜索、详情、歌词、歌单、专辑、评论、排行榜、播客与节目通常可用；个别资源仍可能受风控
 或版权策略影响。付费 / 会员歌曲的直链需要登录态，匿名请求的 `url` 是 `None`，属于

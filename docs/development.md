@@ -12,7 +12,7 @@ uv sync --group dev
 
 - `src/citric_ncm/client/`：`_core.py` 管传输、cookie、节流与重试；`domains/` 按资源
   领域放 facade（song / album / artist / playlist / podcast / search / comments /
-  toplists / discovery），`__init__.py` 把它们组合成 `NcmClient`。
+  toplists / discovery / auth），`__init__.py` 把它们组合成 `NcmClient`。
 - `src/citric_ncm/types/`：按领域拆分响应类型（album / artist / auth / comments /
   discovery / playlist / podcast / search / song / toplists，共享实体在 `common`），
   `__init__.py` 负责统一再导出。
@@ -28,7 +28,8 @@ uv run ty check
 uv run pytest
 ```
 
-测试是离线的，不访问真实接口；网络行为用替换 `request` / `_post_once` 的替身验证。
+测试是离线的，不访问真实接口；网络行为通过替换 `request` / `_post_once`，以及
+`cffi_requests.AsyncSession` 的替身来验证。
 
 ## 真实请求联测
 

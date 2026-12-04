@@ -2,9 +2,11 @@
 
 from __future__ import annotations
 
+from http.cookiejar import CookieJar
 from typing import Any, cast
 
 import pytest
+from curl_cffi.requests.cookies import Cookies
 
 from citric_ncm import NcmConfig
 
@@ -31,6 +33,15 @@ def test_cookies_default_is_not_shared_between_instances() -> None:
     first.cookies["MUSIC_U"] = "x"
 
     assert second.cookies == {}
+
+
+def test_cookies_accept_rich_types() -> None:
+    jar = CookieJar()
+    cookies = Cookies()
+
+    assert NcmConfig(cookies=jar).cookies is jar
+    assert NcmConfig(cookies=cookies).cookies is cookies
+    assert NcmConfig(cookies=[("MUSIC_U", "x")]).cookies == [("MUSIC_U", "x")]
 
 
 def test_repr_does_not_expose_cookie_values() -> None:

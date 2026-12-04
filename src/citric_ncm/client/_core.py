@@ -5,6 +5,7 @@ from __future__ import annotations
 import asyncio
 import logging
 from collections.abc import Mapping
+from copy import copy
 from http.cookiejar import CookieJar
 from typing import Any
 
@@ -21,15 +22,24 @@ from ._helpers import COOKIE_DOMAIN, DOMAIN, _backoff, _route_path
 logger = logging.getLogger(__name__)
 
 
+def _copy_jar(source: Cookies) -> Cookies:
+    """复制 jar 和 Cookie 对象，避免 snapshot 与 client 共享可变 Cookie。"""
+
+    target = Cookies()
+    for cookie in source.jar:
+        target.jar.set_cookie(copy(cookie))
+    return target
+
+
 def _cookie_jar(value: CookieTypes | None) -> Cookies:
     """把支持的类型统一成 jar；纯 kv 挂到默认域，带属性的对象保留属性。"""
 
     if value is None:
         return Cookies()
     if isinstance(value, Cookies):
-        return Cookies(value)
+        return _copy_jar(value)
     if isinstance(value, CookieJar):
-        return Cookies(Cookies(value))
+        return _copy_jar(Cookies(value))
     jar = Cookies()
     for name, cookie_value in value.items() if isinstance(value, dict) else value:
         jar.set(str(name), str(cookie_value), domain=COOKIE_DOMAIN)
@@ -65,9 +75,9 @@ class _ClientCore:
         return f"{type(self).__name__}(timeout={self.config.timeout!r}, cookies={sorted(self.cookies)!r})"
 
     def cookie_snapshot(self) -> Cookies:
-        """返回带属性的 cookie jar 副本，适合交给调用方自己持久化。"""
+        """返回带属性的 cookie jar 深拷贝。"""
 
-        return Cookies(self.cookies)
+        return _copy_jar(self.cookies)
 
     # ---- 会话 ------------------------------------------------------------ #
 

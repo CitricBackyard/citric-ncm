@@ -97,6 +97,8 @@ AES 使用 PKCS#7 补位，块对齐时补一整块。
 | `podcast.program` | `/api/dj/program/detail` |
 | `auth.refresh` | `/api/login/token/refresh` |
 
+表中的路由是 `request()` 的参数；实际请求统一发到 `/weapi/...`。
+
 评论的 `rid` 前缀：歌 `R_SO_4_`、专辑 `R_AL_3_`、歌单 `A_PL_0_`、MV `R_MV_5_`、
 电台节目 `A_DJ_1_`。
 

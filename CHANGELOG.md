@@ -50,6 +50,8 @@ Unreleased.
   `http.cookiejar.CookieJar`. `client.cookies` and `cookie_snapshot()` preserve
   domain/path/secure/expiry attributes, and the HTTP session shares the jar;
   flat dicts remain accepted and are scoped to `.music.163.com`.
+- `NcmConfig.max_concurrency` is the final field, preserving the earlier
+  positional field order; keyword use is unchanged.
 - High-level calls use domain namespaces rather than flat `get_*` methods.
   This is breaking relative to earlier pre-release, rev-pinned snapshots.
   `client.request()` remains the transport escape hatch.

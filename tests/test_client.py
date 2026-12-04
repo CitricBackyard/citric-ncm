@@ -2,7 +2,7 @@
 
 盯住这几点：
   - 请求要带 ``csrf_token``、URL 要改写成 ``/weapi/``；
-  - 响应的 ``Set-Cookie`` 要留住（``NMTID`` 靠它传下去）；
+  - cookie jar 由 curl_cffi 维护，客户端只共享同一个 jar；
   - **不能按 content-type 判断 JSON**（网易回的是 text/plain）；
   - ``-462`` 要退避重试，``-110`` 这种业务错误不该重试；
   - cookie 只在内存里，不读写磁盘。
@@ -21,8 +21,6 @@ from citric_ncm.client import NcmClient, NcmError, NcmResponseError, NcmTranspor
 from citric_ncm.client._core import _cookie_jar
 from citric_ncm.config import NcmConfig
 
-_NO_COOKIES = object()
-
 
 class _FakeResponse:
     def __init__(
@@ -30,12 +28,10 @@ class _FakeResponse:
         payload: Any,
         *,
         status: int = 200,
-        cookies: Any = _NO_COOKIES,
         raw: str | None = None,
     ):
         self._payload = payload
         self.status_code = status
-        self.cookies = {} if cookies is _NO_COOKIES else cookies
         self.text = raw if raw is not None else "{}"
 
     def json(self) -> Any:
@@ -67,11 +63,9 @@ class _StubSession:
 
     def __init__(self, response: Any) -> None:
         self.response = response
-        self.requests: list[dict[str, Any]] = []
         self.closed = False
 
     async def post(self, url: str, **kwargs: Any) -> Any:
-        self.requests.append({"url": url, **kwargs})
         return self.response
 
     async def close(self) -> None:
@@ -273,7 +267,7 @@ async def test_retry_refreshes_the_csrf_token(monkeypatch: pytest.MonkeyPatch) -
 
     async def fake_post(url: str, route: str, payload: dict[str, Any]) -> dict[str, Any]:
         seen.append(payload["csrf_token"])
-        client.cookies["__csrf"] = "new"
+        client.cookies.set("__csrf", "new", domain=".music.163.com")
         return {"code": -462} if len(seen) == 1 else {"code": 200}
 
     monkeypatch.setattr(client, "_post_once", fake_post)
@@ -443,10 +437,11 @@ async def test_session_shares_the_client_cookie_jar(monkeypatch: pytest.MonkeyPa
             return None
 
     monkeypatch.setattr("citric_ncm.client._core.cffi_requests.AsyncSession", _Session)
-    client = NcmClient(cookies={"MUSIC_U": "secret"})
+    client = NcmClient(NcmConfig(min_request_interval=0, max_concurrency=2), cookies={"MUSIC_U": "secret"})
     client._ensure_session()
 
     assert captured["cookies"] is client.cookies.jar
+    assert captured["max_clients"] == 2
     await client.close()
 
 
@@ -459,19 +454,41 @@ def test_cookie_jar_inputs_are_normalised() -> None:
     assert copied.jar is not source
 
 
-async def test_cookie_snapshot_keeps_attributes_and_is_a_copy() -> None:
+def test_cookie_snapshot_keeps_attributes_and_is_a_deep_copy() -> None:
     cookies = Cookies()
     cookies.set("MUSIC_U", "secret", domain=".music.163.com", path="/", secure=True)
     client = NcmClient(cookies=cookies)
 
     snapshot = client.cookie_snapshot()
-    snapshot["MUSIC_U"] = "changed"
+    snapshot_cookie = next(iter(snapshot.jar))
+    snapshot_cookie.value = "changed"
 
     assert client.cookies["MUSIC_U"] == "secret"
-    cookie = next(iter(snapshot.jar))
+    cookie = next(iter(client.cookies.jar))
     assert cookie.domain == ".music.163.com"
     assert cookie.path == "/"
     assert cookie.secure is True
+
+
+def test_list_cookies_are_host_scoped() -> None:
+    client = NcmClient(cookies=[("MUSIC_U", "secret")])
+
+    cookie = next(iter(client.cookies.jar))
+    assert cookie.domain == ".music.163.com"
+    assert cookie.path == "/"
+
+
+def test_cookie_jar_input_keeps_attributes() -> None:
+    source = Cookies()
+    source.set("MUSIC_U", "secret", domain=".music.163.com", path="/weapi", secure=True)
+
+    client = NcmClient(cookies=source.jar)
+
+    cookie = next(iter(client.cookies.jar))
+    assert cookie.domain == ".music.163.com"
+    assert cookie.path == "/weapi"
+    assert cookie.secure is True
+    assert client.cookies.jar is not source.jar
 
 
 async def test_config_cookies_are_the_starting_point() -> None:
