@@ -12,6 +12,9 @@ NetEase 的接口返回 JSON，字段会随路由与客户端版本变化。这�
 
 from __future__ import annotations
 
+from .album import AlbumResult
+from .artist import ArtistSongsResult, ArtistSongsV2Result
+from .comments import CommentsResult, CommentType
 from .common import (
     MV,
     Album,
@@ -26,26 +29,16 @@ from .common import (
     TrackId,
     User,
 )
-from .content import (
-    AlbumResult,
-    ArtistSongsResult,
-    ArtistSongsV2Result,
-    CommentsResult,
-    CommentType,
-    HighQualityPlaylistsResult,
-    Lyrics,
-    PlaylistCategoriesResult,
-    PlaylistResult,
+from .discovery import (
     PrivateRadioResult,
     RecentPlayResource,
     RecentPlaysData,
     RecentPlaysResult,
-    ToplistsResult,
-    ToplistsV2Result,
-    ToplistV2Group,
-    ToplistV2Item,
-    ToplistV2Rank,
-    ToplistV2Track,
+)
+from .playlist import (
+    HighQualityPlaylistsResult,
+    PlaylistCategoriesResult,
+    PlaylistResult,
 )
 from .podcast import (
     Podcast,
@@ -64,12 +57,19 @@ from .search import (
     PodcastSearchResult,
     SearchDefaultKeywordResult,
     SearchKeyword,
-    SearchResult,
     SearchStyleKeyword,
     SearchSuggestItem,
     SearchSuggestResult,
-    SearchType,
     SongSearchResult,
+)
+from .song import Lyrics
+from .toplists import (
+    ToplistsResult,
+    ToplistsV2Result,
+    ToplistV2Group,
+    ToplistV2Item,
+    ToplistV2Rank,
+    ToplistV2Track,
 )
 
 __all__ = [
@@ -107,11 +107,9 @@ __all__ = [
     "RecentPlaysResult",
     "SearchDefaultKeywordResult",
     "SearchKeyword",
-    "SearchResult",
     "SearchStyleKeyword",
     "SearchSuggestItem",
     "SearchSuggestResult",
-    "SearchType",
     "Song",
     "SongSearchResult",
     "SongURL",

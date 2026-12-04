@@ -21,7 +21,7 @@ from collections.abc import AsyncGenerator
 from contextlib import asynccontextmanager
 from datetime import datetime, timezone
 from pathlib import Path
-from typing import Any, cast
+from typing import Any
 
 import pytest
 
@@ -38,7 +38,13 @@ pytestmark = [
 _REPO_ROOT = Path(__file__).resolve().parents[1]
 _RUN_ID = datetime.now(timezone.utc).strftime("%Y%m%dT%H%M%S%fZ")
 _SAMPLES_ROOT = _REPO_ROOT / "samples" / f"live-{_RUN_ID}"
-_SEARCH_TYPES = ("song", "album", "artist", "playlist", "mv")
+_SEARCH_TYPES = {
+    "songs": "song",
+    "albums": "album",
+    "artists": "artist",
+    "playlists": "playlist",
+    "mvs": "mv",
+}
 LIVE_PODCAST_KEYWORD = "播客"
 
 LIVE_KEYWORD = "3R2"
@@ -111,98 +117,98 @@ async def _live_client(name: str) -> AsyncGenerator[_SampleClient, None]:
 
 async def test_search_types() -> None:
     async with _live_client("search-types") as client:
-        for type_key in _SEARCH_TYPES:
-            result = await cast(Any, client).search(LIVE_KEYWORD, type=type_key, limit=1)
-            assert result["type"] == type_key
-            assert result["items"], f"search({type_key}) returned no items"
+        for method_name, expected_type in _SEARCH_TYPES.items():
+            result = await getattr(client.search, method_name)(LIVE_KEYWORD, limit=1)
+            assert result["type"] == expected_type
+            assert result["items"], f"search.{method_name} returned no items"
 
 
 async def test_song_endpoints() -> None:
     async with _live_client("song") as client:
-        song = await client.get_song(LIVE_SONG_ID)
+        song = await client.song.get(LIVE_SONG_ID)
         assert song["id"] == LIVE_SONG_ID
 
-        lyrics = await client.get_lyrics(LIVE_SONG_ID)
+        lyrics = await client.song.lyrics(LIVE_SONG_ID)
         assert lyrics.id == LIVE_SONG_ID
         assert lyrics.lrc, "expected the reference track to have lyrics"
 
-        url = await client.get_song_url(LIVE_SONG_ID)
+        url = await client.song.url(LIVE_SONG_ID)
         assert url["url"], "expected the reference track to be playable anonymously"
 
-        comments = await client.get_comments(LIVE_SONG_ID, type="song", limit=2)
+        comments = await client.comments.get(LIVE_SONG_ID, type="song", limit=2)
         assert comments["type"] == "song"
         assert comments["resource_id"] == LIVE_SONG_ID
 
 
 async def test_collection_endpoints() -> None:
     async with _live_client("collections") as client:
-        album = await client.get_album(LIVE_ALBUM_ID, track_limit=2)
+        album = await client.album.get(LIVE_ALBUM_ID, track_limit=2)
         assert album["album"]["id"] == LIVE_ALBUM_ID
 
-        artist = await client.get_artist_songs(LIVE_ARTIST_ID, limit=1)
+        artist = await client.artist.songs(LIVE_ARTIST_ID, limit=1)
         assert artist["songs"]
 
-        playlist_search = await client.search(LIVE_KEYWORD, type="playlist", limit=1)
+        playlist_search = await client.search.playlists(LIVE_KEYWORD, limit=1)
         assert playlist_search["items"]
         playlist_id = int(playlist_search["items"][0]["id"])
-        playlist = await client.get_playlist(playlist_id, track_limit=2)
+        playlist = await client.playlist.get(playlist_id, track_limit=2)
         assert playlist["playlist"]["id"] == playlist_id
 
 
 async def test_discovery_endpoints() -> None:
     async with _live_client("discovery") as client:
-        charts = await client.get_toplists()
+        charts = await client.toplists.get()
         assert charts["list"]
 
-        recommended = await client.get_recommended_playlists(limit=2)
+        recommended = await client.discovery.recommended_playlists(limit=2)
         assert isinstance(recommended, list)
 
-        new = await client.get_new_songs(limit=2)
+        new = await client.discovery.new_songs(limit=2)
         assert isinstance(new, list)
 
 
 async def test_new_content_endpoints() -> None:
     async with _live_client("new-content") as client:
-        default = await client.get_search_default_keyword()
+        default = await client.search.default_keyword()
         assert default["keywords"]
 
-        suggestions = await client.get_search_suggestions("test")
+        suggestions = await client.search.suggestions("test")
         assert suggestions["suggests"]
 
-        artist = await client.get_artist_songs_v2(LIVE_ARTIST_ID, limit=1)
+        artist = await client.artist.songs_v2(LIVE_ARTIST_ID, limit=1)
         assert artist["songs"]
 
-        charts = await client.get_toplists_v2()
+        charts = await client.toplists.v2()
         assert charts["data"]
 
-        categories = await client.get_playlist_categories()
+        categories = await client.playlist.categories()
         assert categories["playlists"]
 
-        highquality = await client.get_highquality_playlists(limit=1)
+        highquality = await client.playlist.high_quality(limit=1)
         assert highquality["playlists"]
 
-        radio = await client.get_private_radio()
+        radio = await client.discovery.private_radio()
         assert isinstance(radio["data"], list)
 
-        recent = await client.get_recent_plays(limit=1)
+        recent = await client.discovery.recent_plays(limit=1)
         assert "data" in recent
 
 
 async def test_podcast_endpoints() -> None:
     async with _live_client("podcast") as client:
-        found = await client.search(LIVE_PODCAST_KEYWORD, type="podcast", limit=1)
+        found = await client.search.podcasts(LIVE_PODCAST_KEYWORD, limit=1)
         assert found["items"]
         podcast_id = int(found["items"][0]["id"])
 
-        detail = await client.get_podcast(podcast_id)
+        detail = await client.podcast.get(podcast_id)
         assert detail["djRadio"]["id"] == podcast_id
 
-        categories = await client.get_podcast_categories()
+        categories = await client.podcast.categories()
         assert categories["data"]
 
-        programs = await client.get_podcast_programs(podcast_id, limit=1)
+        programs = await client.podcast.programs(podcast_id, limit=1)
         assert programs["programs"]
         program_id = int(programs["programs"][0]["id"])
 
-        program = await client.get_program(program_id)
+        program = await client.podcast.program(program_id)
         assert program["program"]["id"] == program_id

@@ -32,12 +32,12 @@ class _ReplayClient(NcmClient):
 # --------------------------------------------------------------------------- #
 
 SEARCH_CASES = {
-    "song": ("songs", "songCount", 1),
-    "album": ("albums", "albumCount", 10),
-    "artist": ("artists", "artistCount", 100),
-    "playlist": ("playlists", "playlistCount", 1000),
-    "mv": ("mvs", "mvCount", 1004),
-    "podcast": ("djRadios", "djRadiosCount", 1009),
+    "songs": ("songs", "songCount", 1),
+    "albums": ("albums", "albumCount", 10),
+    "artists": ("artists", "artistCount", 100),
+    "playlists": ("playlists", "playlistCount", 1000),
+    "mvs": ("mvs", "mvCount", 1004),
+    "podcasts": ("djRadios", "djRadiosCount", 1009),
 }
 
 
@@ -45,7 +45,7 @@ async def test_search_returns_the_full_entry() -> None:
     entry = {"id": 1, "name": "歌", "ar": [{"name": "谁"}], "extra": "kept"}
     client = _ReplayClient({"result": {"songs": [entry], "songCount": 9}})
 
-    result = await client.search("测试", limit=2, offset=3)
+    result = await client.search.songs("测试", limit=2, offset=3)
 
     assert result == {
         "type": "song",
@@ -59,26 +59,26 @@ async def test_search_returns_the_full_entry() -> None:
     )
 
 
-@pytest.mark.parametrize(("type_key", "case"), SEARCH_CASES.items())
-async def test_search_uses_the_collection_matching_type(type_key: str, case: tuple[str, str, int]) -> None:
+@pytest.mark.parametrize(("method_name", "case"), SEARCH_CASES.items())
+async def test_search_uses_the_collection_matching_type(method_name: str, case: tuple[str, str, int]) -> None:
     collection, count_field, type_value = case
     client = _ReplayClient({"result": {collection: [{"id": 1, "name": "x"}], count_field: 1}})
+    method = getattr(client.search, method_name)
+    expected_type = {
+        "songs": "song",
+        "albums": "album",
+        "artists": "artist",
+        "playlists": "playlist",
+        "mvs": "mv",
+        "podcasts": "podcast",
+    }[method_name]
 
-    result = await cast(Any, client).search("x", type=type_key)
+    result = await method("x")
 
-    assert result["type"] == type_key
+    assert result["type"] == expected_type
     assert result["total"] == 1
     assert result["items"][0]["id"] == 1
     assert client.calls[0][1]["type"] == type_value
-
-
-async def test_search_rejects_unknown_type() -> None:
-    client = _ReplayClient({"result": {}})
-
-    with pytest.raises(ValueError, match="type must be one of"):
-        await cast(Any, client).search("x", type="book")
-
-    assert client.calls == []
 
 
 @pytest.mark.parametrize("limit", [0, -1, 1.5, True])
@@ -86,14 +86,14 @@ async def test_search_rejects_invalid_limit(limit: object) -> None:
     client = _ReplayClient({"result": {}})
 
     with pytest.raises((TypeError, ValueError), match="limit"):
-        await cast(Any, client).search("x", limit=limit)
+        await client.search.songs("x", limit=cast(Any, limit))
 
 
 async def test_search_rejects_negative_offset() -> None:
     client = _ReplayClient({"result": {}})
 
     with pytest.raises(ValueError, match="offset"):
-        await client.search("x", offset=-1)
+        await client.search.songs("x", offset=-1)
 
 
 async def test_search_default_keyword_returns_the_data_block() -> None:
@@ -103,7 +103,7 @@ async def test_search_default_keyword_returns_the_data_block() -> None:
     }
     client = _ReplayClient({"code": 200, "data": data})
 
-    result = await client.get_search_default_keyword()
+    result = await client.search.default_keyword()
 
     assert result is data
     assert client.calls[0] == ("/api/search/default/keyword/get", {})
@@ -112,14 +112,14 @@ async def test_search_default_keyword_returns_the_data_block() -> None:
 async def test_search_default_keyword_tolerates_a_missing_data_block() -> None:
     client = _ReplayClient({"code": 200})
 
-    assert await client.get_search_default_keyword() == {}
+    assert await client.search.default_keyword() == {}
 
 
 async def test_search_suggestions_returns_the_data_block() -> None:
     data = {"recTitle": "建议", "suggests": [{"keyword": "test"}], "recs": []}
     client = _ReplayClient({"code": 200, "data": data})
 
-    result = await client.get_search_suggestions("test")
+    result = await client.search.suggestions("test")
 
     assert result is data
     assert client.calls[0] == (
@@ -131,7 +131,7 @@ async def test_search_suggestions_returns_the_data_block() -> None:
 async def test_search_suggestions_tolerate_a_missing_data_block() -> None:
     client = _ReplayClient({"code": 200})
 
-    assert await client.get_search_suggestions("test") == {}
+    assert await client.search.suggestions("test") == {}
 
 
 # --------------------------------------------------------------------------- #
@@ -143,7 +143,7 @@ async def test_song_returns_the_raw_entry() -> None:
     entry = {"id": 5, "name": "歌", "extra": "kept"}
     client = _ReplayClient({"songs": [entry]})
 
-    result = await client.get_song(5)
+    result = await client.song.get(5)
 
     assert result is entry
     assert client.calls[0] == (
@@ -156,16 +156,16 @@ async def test_song_raises_when_missing() -> None:
     client = _ReplayClient({"songs": []})
 
     with pytest.raises(NcmNotFoundError, match="not found"):
-        await client.get_song(5)
+        await client.song.get(5)
 
 
 async def test_song_rejects_non_numeric_id() -> None:
     client = _ReplayClient({})
 
     with pytest.raises(ValueError, match="song_id"):
-        await client.get_song("abc")
+        await client.song.get("abc")
     with pytest.raises(TypeError, match="song_id"):
-        await client.get_song(True)
+        await client.song.get(True)
 
 
 async def test_lyrics_returns_the_full_text() -> None:
@@ -177,7 +177,7 @@ async def test_lyrics_returns_the_full_text() -> None:
     }
     client = _ReplayClient(body)
 
-    result = await client.get_lyrics(7)
+    result = await client.song.lyrics(7)
 
     assert result.id == 7
     assert result.lrc == "[00:01]第一行\n"
@@ -199,7 +199,7 @@ async def test_lyrics_word_by_word_adds_yrc() -> None:
     }
     client = _ReplayClient(first, second)
 
-    result = await client.get_lyrics(7, word_by_word=True)
+    result = await client.song.lyrics(7, word_by_word=True)
 
     assert result.lrc == "a"
     assert result.yrc == yrc
@@ -216,7 +216,7 @@ async def test_song_url_returns_the_raw_entry() -> None:
     entry = {"id": 1, "url": "http://x/y.mp3", "level": "standard", "extra": "kept"}
     client = _ReplayClient({"data": [entry]})
 
-    result = await client.get_song_url(1)
+    result = await client.song.url(1)
 
     assert result is entry
     assert client.calls[0] == (
@@ -229,7 +229,7 @@ async def test_song_url_rejects_empty_data() -> None:
     client = _ReplayClient({"data": []})
 
     with pytest.raises(NcmResponseError, match="no data entry"):
-        await client.get_song_url(1)
+        await client.song.url(1)
 
 
 # --------------------------------------------------------------------------- #
@@ -256,7 +256,7 @@ SONGS = {
 async def test_playlist_restores_the_playlist_order() -> None:
     client = _ReplayClient(PLAYLIST, SONGS)
 
-    result = await client.get_playlist(1)
+    result = await client.playlist.get(1)
 
     assert result["playlist"]["name"] == "测试歌单"
     assert [song["name"] for song in result["tracks"]] == ["三", "一", "二"]
@@ -272,7 +272,7 @@ async def test_playlist_respects_track_limit_and_offset() -> None:
     songs = {"songs": [{"id": 1, "name": "一"}, {"id": 2, "name": "二"}]}
     client = _ReplayClient(PLAYLIST, songs)
 
-    result = await client.get_playlist(1, track_limit=2, track_offset=1)
+    result = await client.playlist.get(1, track_limit=2, track_offset=1)
 
     assert [song["id"] for song in result["tracks"]] == [1, 2]
     assert result["track_offset"] == 1
@@ -283,7 +283,7 @@ async def test_playlist_respects_track_limit_and_offset() -> None:
 async def test_playlist_limit_zero_skips_the_song_request() -> None:
     client = _ReplayClient(PLAYLIST)
 
-    result = await client.get_playlist(1, track_limit=0)
+    result = await client.playlist.get(1, track_limit=0)
 
     assert result["tracks"] == []
     assert result["tracks_truncated"] is True
@@ -291,7 +291,7 @@ async def test_playlist_limit_zero_skips_the_song_request() -> None:
 
 
 async def test_playlist_fetches_songs_in_batches(monkeypatch: pytest.MonkeyPatch) -> None:
-    monkeypatch.setattr("citric_ncm.client._content._SONG_BATCH", 2)
+    monkeypatch.setattr("citric_ncm.client.domains.playlist._SONG_BATCH", 2)
     playlist = {
         "playlist": {
             "id": 1,
@@ -306,7 +306,7 @@ async def test_playlist_fetches_songs_in_batches(monkeypatch: pytest.MonkeyPatch
         {"songs": [{"id": 5}]},
     )
 
-    result = await client.get_playlist(1)
+    result = await client.playlist.get(1)
 
     assert [song["id"] for song in result["tracks"]] == [1, 2, 3, 4, 5]
     assert len(client.calls) == 4
@@ -316,7 +316,7 @@ async def test_playlist_rejects_empty_shell() -> None:
     client = _ReplayClient({"playlist": {}})
 
     with pytest.raises(NcmNotFoundError, match=r"playlist .* not found"):
-        await client.get_playlist(1)
+        await client.playlist.get(1)
 
 
 ALBUM = {
@@ -332,7 +332,7 @@ ALBUM = {
 async def test_album_returns_the_full_songs() -> None:
     client = _ReplayClient(ALBUM)
 
-    result = await client.get_album(1)
+    result = await client.album.get(1)
 
     assert result["album"]["name"] == "测试专辑"
     assert [song["name"] for song in result["songs"]] == ["一", "二", "三"]
@@ -342,7 +342,7 @@ async def test_album_returns_the_full_songs() -> None:
 async def test_album_respects_track_limit_and_offset() -> None:
     client = _ReplayClient(ALBUM)
 
-    result = await client.get_album(1, track_limit=1, track_offset=1)
+    result = await client.album.get(1, track_limit=1, track_offset=1)
 
     assert [song["id"] for song in result["songs"]] == [2]
     assert result["songs_truncated"] is True
@@ -352,7 +352,7 @@ async def test_album_rejects_empty_shell() -> None:
     client = _ReplayClient({"album": {}})
 
     with pytest.raises(NcmNotFoundError, match=r"album .* not found"):
-        await client.get_album(1)
+        await client.album.get(1)
 
 
 # --------------------------------------------------------------------------- #
@@ -364,7 +364,7 @@ async def test_artist_songs_returns_the_raw_body() -> None:
     body = {"songs": [{"id": 1, "name": "x"}], "total": 1, "more": False}
     client = _ReplayClient(body)
 
-    result = await client.get_artist_songs(1001, limit=5, offset=2)
+    result = await client.artist.songs(1001, limit=5, offset=2)
 
     assert result is body
     assert client.calls[0] == (
@@ -377,7 +377,7 @@ async def test_artist_songs_v2_returns_the_raw_body() -> None:
     body = {"songs": [{"id": 1, "name": "x"}], "total": 1, "more": False}
     client = _ReplayClient(body)
 
-    result = await client.get_artist_songs_v2(1001, limit=5, offset=2)
+    result = await client.artist.songs_v2(1001, limit=5, offset=2)
 
     assert result is body
     assert client.calls[0] == (
@@ -392,7 +392,7 @@ async def test_comments_returns_hot_and_latest() -> None:
         {"comments": [{"commentId": 2}], "total": 200, "more": True},
     )
 
-    result = await client.get_comments(7, type="song", limit=3)
+    result = await client.comments.get(7, type="song", limit=3)
 
     assert result["type"] == "song"
     assert result["total"] == 200
@@ -411,7 +411,7 @@ async def test_comments_keeps_a_zero_latest_total() -> None:
         {"comments": [], "total": 0},
     )
 
-    result = await client.get_comments(7)
+    result = await client.comments.get(7)
 
     assert result["total"] == 0
 
@@ -429,7 +429,7 @@ async def test_comments_keeps_a_zero_latest_total() -> None:
 async def test_comments_rid_prefix_per_type(type_key: str, prefix: str) -> None:
     client = _ReplayClient({"hotComments": []}, {"comments": []})
 
-    await cast(Any, client).get_comments(7, type=type_key)
+    await cast(Any, client).comments.get(7, type=type_key)
 
     assert client.calls[0][0].endswith(f"{prefix}7")
 
@@ -437,7 +437,7 @@ async def test_comments_rid_prefix_per_type(type_key: str, prefix: str) -> None:
 async def test_comments_normalises_type() -> None:
     client = _ReplayClient({"hotComments": []}, {"comments": []})
 
-    result = await cast(Any, client).get_comments(7, type=" Song ")
+    result = await cast(Any, client).comments.get(7, type=" Song ")
 
     assert result["type"] == "song"
     assert client.calls[0][0].endswith("R_SO_4_7")
@@ -447,7 +447,7 @@ async def test_comments_rejects_unknown_type() -> None:
     client = _ReplayClient({})
 
     with pytest.raises(ValueError, match="type must be one of"):
-        await cast(Any, client).get_comments(7, type="book")
+        await cast(Any, client).comments.get(7, type="book")
 
     assert client.calls == []
 
@@ -461,7 +461,7 @@ async def test_toplists_returns_the_raw_body() -> None:
     body = {"list": [{"id": 1, "name": "榜"}], "artistToplist": {"name": "歌手榜"}}
     client = _ReplayClient(body)
 
-    result = await client.get_toplists()
+    result = await client.toplists.get()
 
     assert result is body
 
@@ -470,7 +470,7 @@ async def test_toplists_v2_returns_the_raw_body() -> None:
     body = {"code": 200, "data": [{"name": "榜单推荐", "list": [{"id": 1}]}]}
     client = _ReplayClient(body)
 
-    result = await client.get_toplists_v2()
+    result = await client.toplists.v2()
 
     assert result is body
     assert client.calls[0] == ("/api/toplist/detail/v2", {})
@@ -480,7 +480,7 @@ async def test_playlist_categories_returns_the_raw_body() -> None:
     body = {"code": 200, "playlists": [{"id": 1}], "playlistIds": [1]}
     client = _ReplayClient(body)
 
-    result = await client.get_playlist_categories()
+    result = await client.playlist.categories()
 
     assert result is body
     assert client.calls[0] == ("/api/playlist/category/list", {})
@@ -490,7 +490,7 @@ async def test_highquality_playlists_sends_paging_params() -> None:
     body = {"code": 200, "playlists": [{"id": 1}], "more": True}
     client = _ReplayClient(body)
 
-    result = await client.get_highquality_playlists(cat="电子", limit=5, lasttime=9)
+    result = await client.playlist.high_quality(cat="电子", limit=5, lasttime=9)
 
     assert result is body
     assert client.calls[0] == (
@@ -503,7 +503,7 @@ async def test_highquality_playlists_rejects_negative_lasttime() -> None:
     client = _ReplayClient({"code": 200})
 
     with pytest.raises(ValueError, match="lasttime"):
-        await client.get_highquality_playlists(lasttime=-1)
+        await client.playlist.high_quality(lasttime=-1)
 
 
 @pytest.mark.parametrize(("image_fm", "expected"), [(True, 1), (False, 0)])
@@ -511,7 +511,7 @@ async def test_private_radio_maps_the_flag(image_fm: bool, expected: int) -> Non
     body = {"code": 200, "data": [{"id": 1}]}
     client = _ReplayClient(body)
 
-    result = await client.get_private_radio(image_fm=image_fm)
+    result = await client.discovery.private_radio(image_fm=image_fm)
 
     assert result is body
     assert client.calls[0] == ("/api/v1/radio/get", {"imageFm": expected})
@@ -521,7 +521,7 @@ async def test_recent_plays_sends_the_limit() -> None:
     body = {"code": 200, "data": {"title": None, "resources": None}}
     client = _ReplayClient(body)
 
-    result = await client.get_recent_plays(limit=3)
+    result = await client.discovery.recent_plays(limit=3)
 
     assert result is body
     assert client.calls[0] == ("/api/pc/recent/listen/list", {"limit": 3})
@@ -531,7 +531,7 @@ async def test_recommended_playlists_returns_full_entries() -> None:
     entries = [{"id": 1, "name": "歌单", "extra": "kept"}]
     client = _ReplayClient({"result": entries})
 
-    result = await client.get_recommended_playlists(limit=3)
+    result = await client.discovery.recommended_playlists(limit=3)
 
     assert result == entries
     assert client.calls[0][1] == {"limit": 3, "total": True, "n": 1000}
@@ -540,14 +540,14 @@ async def test_recommended_playlists_returns_full_entries() -> None:
 async def test_recommended_playlists_tolerates_a_missing_result() -> None:
     client = _ReplayClient({"code": 200})
 
-    assert await client.get_recommended_playlists() == []
+    assert await client.discovery.recommended_playlists() == []
 
 
 async def test_new_songs_returns_full_entries() -> None:
     entries = [{"id": 1, "name": "外层", "song": {"id": 1, "name": "歌"}}]
     client = _ReplayClient({"result": entries})
 
-    result = await client.get_new_songs(limit=3)
+    result = await client.discovery.new_songs(limit=3)
 
     assert result == entries
     assert client.calls[0][1] == {"limit": 3}
@@ -562,7 +562,7 @@ async def test_get_podcast_returns_the_raw_body() -> None:
     body = {"code": 200, "djRadio": {"id": 1, "name": "播客"}}
     client = _ReplayClient(body)
 
-    result = await client.get_podcast("1")
+    result = await client.podcast.get("1")
 
     assert result is body
     assert client.calls[0] == ("/api/djradio/get", {"id": 1})
@@ -572,7 +572,7 @@ async def test_get_podcast_categories_returns_the_raw_body() -> None:
     body = {"code": 200, "data": [{"id": 11, "name": "知识"}]}
     client = _ReplayClient(body)
 
-    result = await client.get_podcast_categories()
+    result = await client.podcast.categories()
 
     assert result is body
     assert client.calls[0] == ("/api/djradio/category/excludehot", {})
@@ -582,7 +582,7 @@ async def test_get_podcast_programs_sends_paging_and_order() -> None:
     body = {"code": 200, "count": 1, "more": False, "programs": [{"id": 1}]}
     client = _ReplayClient(body)
 
-    result = await client.get_podcast_programs(2, limit=5, offset=3, asc=True)
+    result = await client.podcast.programs(2, limit=5, offset=3, asc=True)
 
     assert result is body
     assert client.calls[0] == (
@@ -595,7 +595,7 @@ async def test_get_podcast_programs_rejects_non_bool_asc() -> None:
     client = _ReplayClient({"code": 200})
 
     with pytest.raises(TypeError, match="asc"):
-        await client.get_podcast_programs(2, asc=cast(Any, 1))
+        await client.podcast.programs(2, asc=cast(Any, 1))
 
     assert client.calls == []
 
@@ -604,7 +604,7 @@ async def test_get_program_returns_the_raw_body() -> None:
     body = {"code": 200, "program": {"id": 1, "name": "节目"}}
     client = _ReplayClient(body)
 
-    result = await client.get_program("1")
+    result = await client.podcast.program("1")
 
     assert result is body
     assert client.calls[0] == ("/api/dj/program/detail", {"id": 1})

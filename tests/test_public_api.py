@@ -29,10 +29,30 @@ def test_every_exported_name_exists() -> None:
         assert getattr(citric_ncm, name) is not None
 
 
+def test_client_exposes_domain_namespaces() -> None:
+    client = NcmClient()
+
+    for name in (
+        "song",
+        "album",
+        "artist",
+        "playlist",
+        "podcast",
+        "search",
+        "comments",
+        "toplists",
+        "discovery",
+    ):
+        assert hasattr(client, name), name
+
+    assert callable(client.song.get)
+    assert callable(client.search.podcasts)
+    assert callable(client.podcast.programs)
+
+
 def test_types_module_is_exported() -> None:
     assert citric_ncm.types is not None
     assert citric_ncm.types.Song is not None
-    assert citric_ncm.types.SearchResult is not None
     assert citric_ncm.types.ArtistSongsV2Result is not None
     assert citric_ncm.types.SearchDefaultKeywordResult is not None
     assert citric_ncm.types.SearchSuggestResult is not None
@@ -41,6 +61,8 @@ def test_types_module_is_exported() -> None:
     assert citric_ncm.types.HighQualityPlaylistsResult is not None
     assert citric_ncm.types.PrivateRadioResult is not None
     assert citric_ncm.types.RecentPlaysResult is not None
+    assert citric_ncm.types.Podcast is not None
+    assert citric_ncm.types.PodcastProgram is not None
 
 
 def test_error_hierarchy_uses_type_not_kind() -> None:

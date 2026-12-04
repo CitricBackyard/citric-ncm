@@ -7,19 +7,30 @@
 构造时传入，之后服务端下发的新字段会被合并进来；需要持久化的调用方在请求结束后
 用 :meth:`NcmClient.cookie_snapshot` 取走即可。
 
-高层方法返回接口的完整 JSON 数据，只是把嵌套过深的外层结构整理成稳定的信封
-（例如 ``get_playlist()`` 返回歌单元数据与完整曲目列表）。返回类型见
-:mod:`citric_ncm.types`。
+高层接口按领域挂在 ``NcmClient`` 上，例如 ``client.song.get()``、
+``client.search.songs()``、``client.podcast.programs()``。领域 facade 共享同一个
+transport，不各自持有 session。
 """
 
 from __future__ import annotations
 
+from collections.abc import Mapping
+
+from ..config import NcmConfig
 from ..errors import NcmError, NcmNotFoundError, NcmResponseError, NcmTransportError
-from ._content import _ContentApi
 from ._core import _ClientCore
 from ._helpers import DOMAIN
-from ._podcast import _PodcastApi
-from ._search import _SearchApi
+from .domains import (
+    AlbumApi,
+    ArtistApi,
+    CommentsApi,
+    DiscoveryApi,
+    PlaylistApi,
+    PodcastApi,
+    SearchApi,
+    SongApi,
+    ToplistsApi,
+)
 
 __all__ = [
     "DOMAIN",
@@ -31,7 +42,7 @@ __all__ = [
 ]
 
 
-class NcmClient(_SearchApi, _ContentApi, _PodcastApi, _ClientCore):
+class NcmClient(_ClientCore):
     """带节流和风控退避的异步客户端。
 
     - **节流**：接口本身没有限速，而网易对频率敏感，所以统一套一层最小间隔。
@@ -39,12 +50,51 @@ class NcmClient(_SearchApi, _ContentApi, _PodcastApi, _ClientCore):
       网络层失败另有一份额度，两者不互相挤占。
     - **cookie**：服务端下发的字段（尤其 ``NMTID``）会留在内存里，后续请求带上。
 
+    领域入口：
+
+    - ``client.song``：详情、歌词、播放地址
+    - ``client.album``：专辑
+    - ``client.artist``：歌手作品
+    - ``client.playlist``：歌单、分类、精品歌单
+    - ``client.podcast``：播客、节目
+    - ``client.search``：各类搜索
+    - ``client.comments``：跨资源评论
+    - ``client.toplists``：榜单
+    - ``client.discovery``：推荐与发现
+
     可以当异步上下文管理器用：``async with NcmClient(config) as client: ...``，
     退出时关掉会话。
 
     :param config: 配置；不传就用默认值。
     :param cookies: 初始 cookie，优先级高于 ``config.cookies``。
     """
+
+    song: SongApi
+    album: AlbumApi
+    artist: ArtistApi
+    playlist: PlaylistApi
+    podcast: PodcastApi
+    search: SearchApi
+    comments: CommentsApi
+    toplists: ToplistsApi
+    discovery: DiscoveryApi
+
+    def __init__(
+        self,
+        config: NcmConfig | None = None,
+        *,
+        cookies: Mapping[str, str] | None = None,
+    ) -> None:
+        super().__init__(config, cookies=cookies)
+        self.song = SongApi(self)
+        self.album = AlbumApi(self)
+        self.artist = ArtistApi(self)
+        self.playlist = PlaylistApi(self)
+        self.podcast = PodcastApi(self)
+        self.search = SearchApi(self)
+        self.comments = CommentsApi(self)
+        self.toplists = ToplistsApi(self)
+        self.discovery = DiscoveryApi(self)
 
     async def __aenter__(self) -> NcmClient:
         return self

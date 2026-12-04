@@ -7,9 +7,6 @@ from typing import Any, Literal, TypedDict
 from .common import MV, Album, Artist, Playlist, Song
 from .podcast import Podcast
 
-#: ``search(type=...)`` 认的值。
-SearchType = Literal["song", "album", "artist", "playlist", "mv", "podcast"]
-
 
 class SearchStyleKeyword(TypedDict, total=False):
     keyWord: str | None
@@ -29,7 +26,7 @@ class SearchKeyword(TypedDict, total=False):
 
 
 class SearchDefaultKeywordResult(TypedDict, total=False):
-    """``get_search_default_keyword()`` 的返回。"""
+    """``client.search.default_keyword()`` 的返回。"""
 
     refreshTime: int
     keywords: list[SearchKeyword]
@@ -53,7 +50,7 @@ class SearchSuggestItem(TypedDict, total=False):
 
 
 class SearchSuggestResult(TypedDict, total=False):
-    """``get_search_suggestions()`` 的返回。"""
+    """``client.search.suggestions()`` 的返回。"""
 
     recTitle: str | None
     suggests: list[SearchSuggestItem]
@@ -101,14 +98,3 @@ class PodcastSearchResult(TypedDict):
     keywords: str
     total: int | None
     items: list[Podcast]
-
-
-#: ``search`` 的返回联合。
-SearchResult = (
-    SongSearchResult
-    | AlbumSearchResult
-    | ArtistSearchResult
-    | PlaylistSearchResult
-    | MVSearchResult
-    | PodcastSearchResult
-)

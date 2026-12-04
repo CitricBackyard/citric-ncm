@@ -10,11 +10,14 @@ uv sync --group dev
 
 ## 包结构
 
-- `src/citric_ncm/client/`：`_core.py` 管传输、cookie、节流与重试；`_search.py`、
-  `_content.py` 分别是搜索、内容接口的 mixin；`__init__.py` 组合成 `NcmClient`。
-- `src/citric_ncm/types/`：按 `common` / `search` / `content` / `auth` 拆分响应类型，
-  `__init__.py` 负责统一再导出。
-- 新增一组接口时优先放进对应的 mixin / 类型模块，避免继续把 `client.py` 堆大。
+- `src/citric_ncm/client/`：`_core.py` 管传输、cookie、节流与重试；`domains/` 按资源
+  领域放 facade（song / album / artist / playlist / podcast / search / comments /
+  toplists / discovery），`__init__.py` 把它们组合成 `NcmClient`。
+- `src/citric_ncm/types/`：按领域拆分响应类型（album / artist / comments / discovery /
+  playlist / podcast / search / song / toplists，共享实体在 `common`），`__init__.py`
+  负责统一再导出。
+- 新增一组接口时优先放进对应领域的 facade 和类型模块，避免继续把 `client/__init__.py`
+  堆大。
 
 ## 检查
 

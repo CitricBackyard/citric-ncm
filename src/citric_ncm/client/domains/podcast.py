@@ -4,37 +4,39 @@ from __future__ import annotations
 
 from typing import cast
 
-from .._validation import limit as _limit
-from .._validation import offset as _offset
-from ..types import (
+from ..._validation import limit as _limit
+from ..._validation import offset as _offset
+from ...types import (
     PodcastCategoriesResult,
     PodcastProgramsResult,
     PodcastResult,
     ProgramResult,
 )
-from ._helpers import _numeric_id
-from ._protocol import _ClientProtocol
+from .._helpers import _numeric_id
+from .._protocol import _ClientProtocol
 
 
-class _PodcastApi:
-    async def get_podcast(
-        self: _ClientProtocol,
-        podcast_id: int | str,
-    ) -> PodcastResult:
+class PodcastApi:
+    """``client.podcast`` 领域。"""
+
+    def __init__(self, client: _ClientProtocol) -> None:
+        self._client = client
+
+    async def get(self, podcast_id: int | str) -> PodcastResult:
         """播客电台详情；参数用 ``id``，不是 ``radioId``。"""
 
         numeric_id = _numeric_id(podcast_id, name="podcast_id")
-        body = await self.request("/api/djradio/get", {"id": numeric_id})
+        body = await self._client.request("/api/djradio/get", {"id": numeric_id})
         return cast("PodcastResult", body)
 
-    async def get_podcast_categories(self: _ClientProtocol) -> PodcastCategoriesResult:
+    async def categories(self) -> PodcastCategoriesResult:
         """播客分类列表；不含热门的分类。"""
 
-        body = await self.request("/api/djradio/category/excludehot", {})
+        body = await self._client.request("/api/djradio/category/excludehot", {})
         return cast("PodcastCategoriesResult", body)
 
-    async def get_podcast_programs(
-        self: _ClientProtocol,
+    async def programs(
+        self,
         podcast_id: int | str,
         *,
         limit: int = 30,
@@ -49,7 +51,7 @@ class _PodcastApi:
         numeric_id = _numeric_id(podcast_id, name="podcast_id")
         if not isinstance(asc, bool):
             raise TypeError(f"asc must be a bool, got {type(asc).__name__}")
-        body = await self.request(
+        body = await self._client.request(
             "/api/dj/program/byradio",
             {
                 "radioId": numeric_id,
@@ -60,12 +62,9 @@ class _PodcastApi:
         )
         return cast("PodcastProgramsResult", body)
 
-    async def get_program(
-        self: _ClientProtocol,
-        program_id: int | str,
-    ) -> ProgramResult:
+    async def program(self, program_id: int | str) -> ProgramResult:
         """单集节目详情，返回 ``program``。"""
 
         numeric_id = _numeric_id(program_id, name="program_id")
-        body = await self.request("/api/dj/program/detail", {"id": numeric_id})
+        body = await self._client.request("/api/dj/program/detail", {"id": numeric_id})
         return cast("ProgramResult", body)

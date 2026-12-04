@@ -1,0 +1,151 @@
+"""搜索接口。"""
+
+from __future__ import annotations
+
+from typing import Any, cast
+
+from ..._validation import limit as _limit
+from ..._validation import offset as _offset
+from ...types import (
+    AlbumSearchResult,
+    ArtistSearchResult,
+    MVSearchResult,
+    PlaylistSearchResult,
+    PodcastSearchResult,
+    SearchDefaultKeywordResult,
+    SearchSuggestResult,
+    SongSearchResult,
+)
+from .._helpers import _SEARCH_SPECS, _dict_entries
+from .._protocol import _ClientProtocol
+
+
+class SearchApi:
+    """``client.search`` 领域。"""
+
+    def __init__(self, client: _ClientProtocol) -> None:
+        self._client = client
+
+    async def _search(
+        self,
+        keywords: str,
+        type_key: str,
+        *,
+        limit: int,
+        offset: int,
+    ) -> dict[str, Any]:
+        spec = _SEARCH_SPECS[type_key]
+        count = _limit(limit)
+        start = _offset(offset)
+        body = await self._client.request(
+            "/api/cloudsearch/pc",
+            {
+                "s": keywords,
+                "type": spec.type_value,
+                "limit": count,
+                "offset": start,
+                "total": True,
+            },
+        )
+        result = body.get("result") or {}
+        return {
+            "type": type_key,
+            "keywords": keywords,
+            "total": result.get(spec.count_field),
+            "items": _dict_entries(result, spec.collection),
+        }
+
+    async def songs(
+        self,
+        keywords: str,
+        *,
+        limit: int = 30,
+        offset: int = 0,
+    ) -> SongSearchResult:
+        """搜歌曲。"""
+
+        return cast("SongSearchResult", await self._search(keywords, "song", limit=limit, offset=offset))
+
+    async def albums(
+        self,
+        keywords: str,
+        *,
+        limit: int = 30,
+        offset: int = 0,
+    ) -> AlbumSearchResult:
+        """搜专辑。"""
+
+        return cast("AlbumSearchResult", await self._search(keywords, "album", limit=limit, offset=offset))
+
+    async def artists(
+        self,
+        keywords: str,
+        *,
+        limit: int = 30,
+        offset: int = 0,
+    ) -> ArtistSearchResult:
+        """搜歌手。"""
+
+        return cast("ArtistSearchResult", await self._search(keywords, "artist", limit=limit, offset=offset))
+
+    async def playlists(
+        self,
+        keywords: str,
+        *,
+        limit: int = 30,
+        offset: int = 0,
+    ) -> PlaylistSearchResult:
+        """搜歌单。"""
+
+        return cast(
+            "PlaylistSearchResult",
+            await self._search(keywords, "playlist", limit=limit, offset=offset),
+        )
+
+    async def mvs(
+        self,
+        keywords: str,
+        *,
+        limit: int = 30,
+        offset: int = 0,
+    ) -> MVSearchResult:
+        """搜 MV。"""
+
+        return cast("MVSearchResult", await self._search(keywords, "mv", limit=limit, offset=offset))
+
+    async def podcasts(
+        self,
+        keywords: str,
+        *,
+        limit: int = 30,
+        offset: int = 0,
+    ) -> PodcastSearchResult:
+        """搜播客 / 电台。"""
+
+        return cast(
+            "PodcastSearchResult",
+            await self._search(keywords, "podcast", limit=limit, offset=offset),
+        )
+
+    async def default_keyword(self) -> SearchDefaultKeywordResult:
+        """搜索框的默认词 / 热词，返回 ``refreshTime`` 与 ``keywords``。"""
+
+        body = await self._client.request("/api/search/default/keyword/get", {})
+        data = body.get("data")
+        return cast(
+            "SearchDefaultKeywordResult",
+            data if isinstance(data, dict) else {},
+        )
+
+    async def suggestions(self, keyword: str) -> SearchSuggestResult:
+        """搜索联想，返回 ``suggests`` / ``recs`` 等原始字段。"""
+
+        body = await self._client.request(
+            "/api/search/pc/suggest/keyword/get",
+            {"keyword": keyword},
+        )
+        data = body.get("data")
+        return cast(
+            "SearchSuggestResult",
+            data if isinstance(data, dict) else {},
+        )

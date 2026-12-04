@@ -72,29 +72,29 @@ AES 使用 PKCS#7 补位，块对齐时补一整块。
 
 | 方法 | 路由 |
 | --- | --- |
-| `search` | `/api/cloudsearch/pc` |
-| `get_search_default_keyword` | `/api/search/default/keyword/get` |
-| `get_search_suggestions` | `/api/search/pc/suggest/keyword/get` |
-| `get_song` | `/api/v3/song/detail` |
-| `get_lyrics` | `/api/song/lyric`、`/api/song/lyric/v1` |
-| `get_song_url` | `/api/song/enhance/player/url/v1` |
-| `get_playlist` | `/api/v6/playlist/detail` + `/api/v3/song/detail` |
-| `get_album` | `/api/v1/album/<id>` |
-| `get_artist_songs` | `/api/v1/artist/songs` |
-| `get_artist_songs_v2` | `/api/v2/artist/songs` |
-| `get_comments` | `/api/v1/resource/hotcomments/<rid>`、`/api/v1/resource/comments/<rid>` |
-| `get_toplists` | `/api/toplist` |
-| `get_toplists_v2` | `/api/toplist/detail/v2` |
-| `get_playlist_categories` | `/api/playlist/category/list` |
-| `get_highquality_playlists` | `/api/playlist/highquality/list` |
-| `get_private_radio` | `/api/v1/radio/get` |
-| `get_recent_plays` | `/api/pc/recent/listen/list` |
-| `get_recommended_playlists` | `/api/personalized/playlist` |
-| `get_new_songs` | `/api/personalized/newsong` |
-| `get_podcast` | `/api/djradio/get` |
-| `get_podcast_categories` | `/api/djradio/category/excludehot` |
-| `get_podcast_programs` | `/api/dj/program/byradio` |
-| `get_program` | `/api/dj/program/detail` |
+| `search.songs` / `search.albums` / `search.artists` / `search.playlists` / `search.mvs` / `search.podcasts` | `/api/cloudsearch/pc` |
+| `search.default_keyword` | `/api/search/default/keyword/get` |
+| `search.suggestions` | `/api/search/pc/suggest/keyword/get` |
+| `song.get` | `/api/v3/song/detail` |
+| `song.lyrics` | `/api/song/lyric`、`/api/song/lyric/v1` |
+| `song.url` | `/api/song/enhance/player/url/v1` |
+| `playlist.get` | `/api/v6/playlist/detail` + `/api/v3/song/detail` |
+| `album.get` | `/api/v1/album/<id>` |
+| `artist.songs` | `/api/v1/artist/songs` |
+| `artist.songs_v2` | `/api/v2/artist/songs` |
+| `comments.get` | `/api/v1/resource/hotcomments/<rid>`、`/api/v1/resource/comments/<rid>` |
+| `toplists.get` | `/api/toplist` |
+| `toplists.v2` | `/api/toplist/detail/v2` |
+| `playlist.categories` | `/api/playlist/category/list` |
+| `playlist.high_quality` | `/api/playlist/highquality/list` |
+| `discovery.private_radio` | `/api/v1/radio/get` |
+| `discovery.recent_plays` | `/api/pc/recent/listen/list` |
+| `discovery.recommended_playlists` | `/api/personalized/playlist` |
+| `discovery.new_songs` | `/api/personalized/newsong` |
+| `podcast.get` | `/api/djradio/get` |
+| `podcast.categories` | `/api/djradio/category/excludehot` |
+| `podcast.programs` | `/api/dj/program/byradio` |
+| `podcast.program` | `/api/dj/program/detail` |
 
 评论的 `rid` 前缀：歌 `R_SO_4_`、专辑 `R_AL_3_`、歌单 `A_PL_0_`、MV `R_MV_5_`、
 电台节目 `A_DJ_1_`。
@@ -136,6 +136,6 @@ cookie 只存在内存里：
 ## 已知边界
 
 - 不含登录流程（扫码 / `eapi`）；需要登录态时由调用方自己获取 cookie 并传入。
-- 不解析 LRC；`get_lyrics()` 只给原样文本。
+- 不解析 LRC；`client.song.lyrics()` 只给原样文本。
 - 不提供下载、缓存、并发批量抓取。
 - 付费 / 会员歌曲的播放直链需要登录态；匿名请求的 `url` 是 `None`。

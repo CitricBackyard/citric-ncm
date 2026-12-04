@@ -3,45 +3,71 @@
 `citric-ncm` 是 async-only 的客户端。一个 `NcmClient` 绑定一个事件循环，用完关掉会话
 （`async with` 会自动关）。
 
-## 高层方法
+## 高层接口
 
-高层方法返回接口的完整 JSON 数据，只把嵌套过深的外层结构整理成稳定的信封。返回类型
-定义在 [`citric_ncm.types`](../src/citric_ncm/types/)。
+高层接口按领域挂在 `NcmClient` 上，每个领域共享同一个 transport。方法返回接口的完整
+JSON 数据，只把嵌套过深的外层结构整理成稳定的信封。返回类型定义在
+[`citric_ncm.types`](../src/citric_ncm/types/)。
 
-高层方法统一用 verb 风格：`search` / `request` 保持动词，其余名词接口都加 `get_`。
-
-| 方法 | 返回 | 说明 |
+| 调用 | 返回 | 说明 |
 | --- | --- | --- |
-| `await client.search(keywords, *, type="song", limit=30, offset=0)` | `SearchResult` | 搜歌曲 / 专辑 / 歌手 / 歌单 / MV / 播客 |
-| `await client.get_search_default_keyword()` | `SearchDefaultKeywordResult` | 搜索框默认词 / 热词 |
-| `await client.get_search_suggestions(keyword)` | `SearchSuggestResult` | 搜索联想 |
-| `await client.get_song(song_id)` | `Song` | 歌曲详情的原始条目 |
-| `await client.get_lyrics(song_id, *, word_by_word=False)` | `Lyrics` | 原样 LRC，不解析不截断 |
-| `await client.get_song_url(song_id, *, level="standard")` | `SongURL` | 播放直链的原始条目 |
-| `await client.get_playlist(playlist_id, *, track_limit=None, track_offset=0)` | `PlaylistResult` | 歌单元数据 + 完整曲目，按歌单顺序 |
-| `await client.get_album(album_id, *, track_limit=None, track_offset=0)` | `AlbumResult` | 专辑元数据 + 完整歌曲 |
-| `await client.get_artist_songs(artist_id, *, limit=30, offset=0)` | `ArtistSongsResult` | 歌手作品的原始响应（v1） |
-| `await client.get_artist_songs_v2(artist_id, *, limit=30, offset=0)` | `ArtistSongsV2Result` | 歌手作品的新版响应（v2） |
-| `await client.get_comments(resource_id, *, type="song", limit=20, offset=0)` | `CommentsResult` | 热评 + 按时间倒序的最新评论 |
-| `await client.get_toplists()` | `ToplistsResult` | 所有排行榜的原始响应 |
-| `await client.get_toplists_v2()` | `ToplistsV2Result` | 新版权榜分组，含每榜前三首 |
-| `await client.get_playlist_categories()` | `PlaylistCategoriesResult` | 歌单分类与推荐入口 |
-| `await client.get_highquality_playlists(*, cat="全部", limit=30, lasttime=0)` | `HighQualityPlaylistsResult` | 精品歌单，`lasttime` 翻页 |
-| `await client.get_private_radio(*, image_fm=True)` | `PrivateRadioResult` | 私人 FM 推荐 |
-| `await client.get_recent_plays(*, limit=30)` | `RecentPlaysResult` | 最近播放，需要登录 cookie |
-| `await client.get_recommended_playlists(*, limit=10)` | `list[Playlist]` | 推荐歌单 |
-| `await client.get_new_songs(*, limit=10)` | `list[NewSongEntry]` | 推荐新歌 |
-| `await client.get_podcast(podcast_id)` | `PodcastResult` | 播客电台详情 |
-| `await client.get_podcast_categories()` | `PodcastCategoriesResult` | 播客分类 |
-| `await client.get_podcast_programs(podcast_id, *, limit=30, offset=0, asc=False)` | `PodcastProgramsResult` | 电台节目列表 |
-| `await client.get_program(program_id)` | `ProgramResult` | 单集节目详情 |
+| `await client.search.songs(keywords, *, limit=30, offset=0)` | `SongSearchResult` | 搜歌曲 |
+| `await client.search.albums(keywords, *, limit=30, offset=0)` | `AlbumSearchResult` | 搜专辑 |
+| `await client.search.artists(keywords, *, limit=30, offset=0)` | `ArtistSearchResult` | 搜歌手 |
+| `await client.search.playlists(keywords, *, limit=30, offset=0)` | `PlaylistSearchResult` | 搜歌单 |
+| `await client.search.mvs(keywords, *, limit=30, offset=0)` | `MVSearchResult` | 搜 MV |
+| `await client.search.podcasts(keywords, *, limit=30, offset=0)` | `PodcastSearchResult` | 搜播客 |
+| `await client.search.default_keyword()` | `SearchDefaultKeywordResult` | 搜索框默认词 / 热词 |
+| `await client.search.suggestions(keyword)` | `SearchSuggestResult` | 搜索联想 |
+| `await client.song.get(song_id)` | `Song` | 歌曲详情的原始条目 |
+| `await client.song.lyrics(song_id, *, word_by_word=False)` | `Lyrics` | 原样 LRC，不解析不截断 |
+| `await client.song.url(song_id, *, level="standard")` | `SongURL` | 播放直链的原始条目 |
+| `await client.playlist.get(playlist_id, *, track_limit=None, track_offset=0)` | `PlaylistResult` | 歌单元数据 + 完整曲目，按歌单顺序 |
+| `await client.playlist.categories()` | `PlaylistCategoriesResult` | 歌单分类与推荐入口 |
+| `await client.playlist.high_quality(*, cat="全部", limit=30, lasttime=0)` | `HighQualityPlaylistsResult` | 精品歌单，`lasttime` 翻页 |
+| `await client.album.get(album_id, *, track_limit=None, track_offset=0)` | `AlbumResult` | 专辑元数据 + 完整歌曲 |
+| `await client.artist.songs(artist_id, *, limit=30, offset=0)` | `ArtistSongsResult` | 歌手作品的原始响应（v1） |
+| `await client.artist.songs_v2(artist_id, *, limit=30, offset=0)` | `ArtistSongsV2Result` | 歌手作品的新版响应（v2） |
+| `await client.comments.get(resource_id, *, type="song", limit=20, offset=0)` | `CommentsResult` | 热评 + 按时间倒序的最新评论 |
+| `await client.toplists.get()` | `ToplistsResult` | 所有排行榜的原始响应 |
+| `await client.toplists.v2()` | `ToplistsV2Result` | 新版权榜分组，含每榜前三首 |
+| `await client.discovery.private_radio(*, image_fm=True)` | `PrivateRadioResult` | 私人 FM 推荐 |
+| `await client.discovery.recent_plays(*, limit=30)` | `RecentPlaysResult` | 最近播放，需要登录 cookie |
+| `await client.discovery.recommended_playlists(*, limit=10)` | `list[Playlist]` | 推荐歌单 |
+| `await client.discovery.new_songs(*, limit=10)` | `list[NewSongEntry]` | 推荐新歌 |
+| `await client.podcast.get(podcast_id)` | `PodcastResult` | 播客电台详情 |
+| `await client.podcast.categories()` | `PodcastCategoriesResult` | 播客分类 |
+| `await client.podcast.programs(podcast_id, *, limit=30, offset=0, asc=False)` | `PodcastProgramsResult` | 电台节目列表 |
+| `await client.podcast.program(program_id)` | `ProgramResult` | 单集节目详情 |
 | `await client.request(route, data=None)` | `dict[str, Any]` | 任意 `/api/` 或 `/weapi/` 路由 |
 
 - `track_limit=None` 表示从 `track_offset` 开始的全部曲目；`0` 只取元数据；正数是上限。
 - `PlaylistResult.tracks_truncated` / `AlbumResult.songs_truncated` 表示当前页之后还有
   内容，配合 `track_offset` / `track_limit` 翻页。
 - 歌单曲目按批取（每批 500 首），顺序按 `trackIds` 还原；已下架的曲目会跳过。
-- `search` 的 `type` 和 `get_comments` 的 `type` 会做 `strip().lower()`，拼写错误抛 `ValueError`。
+- `client.comments.get` 的 `type` 会做 `strip().lower()`，拼写错误抛 `ValueError`。
+
+## API 组织
+
+公开接口按领域分 namespace：
+
+```text
+NcmClient
+  song       get, lyrics, url
+  album      get
+  artist     songs, songs_v2
+  playlist   get, categories, high_quality
+  podcast    get, categories, programs, program
+  search     songs, albums, artists, playlists, mvs, podcasts,
+             default_keyword, suggestions
+  comments   get
+  toplists   get, v2
+  discovery  private_radio, recent_plays,
+             recommended_playlists, new_songs
+```
+
+`request`、`cookie_snapshot`、`close` 和 async context manager 留在 `NcmClient` 上。
+领域对象不持有独立 session，关闭 client 即可释放全部资源。
 
 ## 类型
 
@@ -90,8 +116,8 @@ client = NcmClient(config)
 | `NcmResponseError` | `response` | 回的不是 JSON 对象；404 多为路由写错 | 5xx 是 |
 | `NcmNotFoundError` | `not_found` | 歌曲 / 歌单 / 专辑不存在（同时是 `LookupError`） | 否 |
 
-客户端自己已经按配置重试过 `-462` 与网络层失败，两份额度分开算。参数写错（不认识的
-`type`、负的 `limit` / `offset` / `track_limit`）仍然抛 `ValueError` 或 `TypeError`。
+客户端自己已经按配置重试过 `-462` 与网络层失败，两份额度分开算。参数写错（负的
+`limit` / `offset` / `track_limit`）仍然抛 `ValueError` 或 `TypeError`。
 
 ## cookie 与登录
 
@@ -107,7 +133,7 @@ from citric_ncm import NcmClient
 async def main() -> None:
     client = NcmClient(cookies={"MUSIC_U": "...", "__csrf": "..."})
     async with client:
-        await client.get_song_url(1)
+        await client.song.url(1)
 
     saved = client.cookie_snapshot()  # 由调用方自己保管
     print(sorted(saved))

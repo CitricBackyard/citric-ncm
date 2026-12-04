@@ -86,7 +86,7 @@ class PodcastCategory(TypedDict, total=False):
 
 
 class PodcastResult(TypedDict, total=False):
-    """``get_podcast()`` 的返回。"""
+    """``client.podcast.get()`` 的返回。"""
 
     code: int
     djRadio: Podcast
@@ -94,14 +94,14 @@ class PodcastResult(TypedDict, total=False):
 
 
 class PodcastCategoriesResult(TypedDict, total=False):
-    """``get_podcast_categories()`` 的返回。"""
+    """``client.podcast.categories()`` 的返回。"""
 
     code: int
     data: list[PodcastCategory]
 
 
 class PodcastProgramsResult(TypedDict, total=False):
-    """``get_podcast_programs()`` 的返回。"""
+    """``client.podcast.programs()`` 的返回。"""
 
     code: int
     count: int
@@ -110,7 +110,7 @@ class PodcastProgramsResult(TypedDict, total=False):
 
 
 class ProgramResult(TypedDict, total=False):
-    """``get_program()`` 的返回。"""
+    """``client.podcast.program()`` 的返回。"""
 
     code: int
     program: PodcastProgram

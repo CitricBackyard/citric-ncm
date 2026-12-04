@@ -27,16 +27,16 @@ from citric_ncm import NcmClient
 
 async def main() -> None:
     async with NcmClient() as client:
-        result = await client.search("海茶", type="song", limit=3)
+        result = await client.search.songs("海茶", limit=3)
         print(result["total"], [song["name"] for song in result["items"]])
 
-        song = await client.get_song(1416256780)
+        song = await client.song.get(1416256780)
         print(song["name"], [artist["name"] for artist in song["ar"]])
 
-        lyrics = await client.get_lyrics(1416256780)
+        lyrics = await client.song.lyrics(1416256780)
         print((lyrics.lrc or "")[:80])
 
-        playlist = await client.get_playlist(8462972221, track_limit=5)
+        playlist = await client.playlist.get(8462972221, track_limit=5)
         print(playlist["playlist"]["name"], len(playlist["tracks"]))
 
 
