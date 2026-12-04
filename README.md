@@ -10,20 +10,10 @@ JSON 数据并用 TypedDict 标注类型；cookie 只在内存里，不读写配
 
 ## 安装
 
-从源码：
-
 ```bash
-git clone <repository-url>
-cd citric-ncm
-uv sync
-```
-
-作为项目依赖：
-
-```bash
-uv add "citric-ncm @ git+https://github.com/<owner>/citric-ncm.git"
+uv add "git+https://github.com/CitricBackyard/citric-ncm.git"
 # 或
-pip install "git+https://github.com/<owner>/citric-ncm.git"
+pip install "git+https://github.com/CitricBackyard/citric-ncm.git"
 ```
 
 ## 快速上手
