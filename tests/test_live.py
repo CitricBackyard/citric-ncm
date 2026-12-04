@@ -158,3 +158,15 @@ async def test_discovery_endpoints() -> None:
 
         new = await client.get_new_songs(limit=2)
         assert isinstance(new, list)
+
+
+async def test_new_content_endpoints() -> None:
+    async with _live_client("new-content") as client:
+        default = await client.get_search_default_keyword()
+        assert default["keywords"]
+
+        artist = await client.get_artist_songs_v2(LIVE_ARTIST_ID, limit=1)
+        assert artist["songs"]
+
+        charts = await client.get_toplists_v2()
+        assert charts["data"]

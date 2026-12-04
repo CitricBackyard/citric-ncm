@@ -18,6 +18,9 @@ All notable changes to this project are documented here. The format follows
   toplists and recommendations. They return the API's full JSON data in stable
   envelopes instead of trimmed projections. Method names use a verb-first
   convention: `search` plus `get_*`.
+- Newer public endpoints: `get_search_default_keyword` for search-box defaults,
+  `get_artist_songs_v2` for `/api/v2/artist/songs`, and `get_toplists_v2` for the
+  grouped `/api/toplist/detail/v2` payload.
 - TypedDict definitions for the public response shapes in `citric_ncm.types`,
   plus `Lyrics` and `NeteaseMetadata` dataclasses. Typing is static only; no
   runtime validation dependency is required.

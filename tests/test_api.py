@@ -95,6 +95,25 @@ async def test_search_rejects_negative_offset() -> None:
         await client.search("x", offset=-1)
 
 
+async def test_search_default_keyword_returns_the_data_block() -> None:
+    data = {
+        "refreshTime": 5000,
+        "keywords": [{"showKeyword": "热词", "realkeyword": "热词"}],
+    }
+    client = _ReplayClient({"code": 200, "data": data})
+
+    result = await client.get_search_default_keyword()
+
+    assert result is data
+    assert client.calls[0] == ("/api/search/default/keyword/get", {})
+
+
+async def test_search_default_keyword_tolerates_a_missing_data_block() -> None:
+    client = _ReplayClient({"code": 200})
+
+    assert await client.get_search_default_keyword() == {}
+
+
 # --------------------------------------------------------------------------- #
 # 歌曲
 # --------------------------------------------------------------------------- #
@@ -252,7 +271,7 @@ async def test_playlist_limit_zero_skips_the_song_request() -> None:
 
 
 async def test_playlist_fetches_songs_in_batches(monkeypatch: pytest.MonkeyPatch) -> None:
-    monkeypatch.setattr("citric_ncm.client._SONG_BATCH", 2)
+    monkeypatch.setattr("citric_ncm.client._content._SONG_BATCH", 2)
     playlist = {
         "playlist": {
             "id": 1,
@@ -330,6 +349,19 @@ async def test_artist_songs_returns_the_raw_body() -> None:
     assert result is body
     assert client.calls[0] == (
         "/api/v1/artist/songs",
+        {"id": "1001", "limit": 5, "offset": 2},
+    )
+
+
+async def test_artist_songs_v2_returns_the_raw_body() -> None:
+    body = {"songs": [{"id": 1, "name": "x"}], "total": 1, "more": False}
+    client = _ReplayClient(body)
+
+    result = await client.get_artist_songs_v2(1001, limit=5, offset=2)
+
+    assert result is body
+    assert client.calls[0] == (
+        "/api/v2/artist/songs",
         {"id": "1001", "limit": 5, "offset": 2},
     )
 
@@ -412,6 +444,16 @@ async def test_toplists_returns_the_raw_body() -> None:
     result = await client.get_toplists()
 
     assert result is body
+
+
+async def test_toplists_v2_returns_the_raw_body() -> None:
+    body = {"code": 200, "data": [{"name": "榜单推荐", "list": [{"id": 1}]}]}
+    client = _ReplayClient(body)
+
+    result = await client.get_toplists_v2()
+
+    assert result is body
+    assert client.calls[0] == ("/api/toplist/detail/v2", {})
 
 
 async def test_recommended_playlists_returns_full_entries() -> None:

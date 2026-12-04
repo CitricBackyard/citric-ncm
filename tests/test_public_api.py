@@ -33,6 +33,9 @@ def test_types_module_is_exported() -> None:
     assert citric_ncm.types is not None
     assert citric_ncm.types.Song is not None
     assert citric_ncm.types.SearchResult is not None
+    assert citric_ncm.types.ArtistSongsV2Result is not None
+    assert citric_ncm.types.SearchDefaultKeywordResult is not None
+    assert citric_ncm.types.ToplistsV2Result is not None
 
 
 def test_error_hierarchy_uses_type_not_kind() -> None:

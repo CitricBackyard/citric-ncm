@@ -218,7 +218,7 @@ async def test_risk_control_462_is_retried_then_succeeds(
     async def fake_sleep(seconds: float) -> None:
         slept.append(seconds)
 
-    monkeypatch.setattr("citric_ncm.client.asyncio.sleep", fake_sleep)
+    monkeypatch.setattr("citric_ncm.client._core.asyncio.sleep", fake_sleep)
 
     client = NcmClient(NcmConfig(min_request_interval=0, max_retries=2, retry_backoff=3.0))
     responses = [{"code": -462, "message": "请绑定手机"}, {"code": 200, "data": "ok"}]
@@ -237,7 +237,7 @@ async def test_risk_control_462_is_retried_then_succeeds(
 async def test_risk_control_462_gives_up_after_max_retries(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
-    monkeypatch.setattr("citric_ncm.client.asyncio.sleep", _no_sleep)
+    monkeypatch.setattr("citric_ncm.client._core.asyncio.sleep", _no_sleep)
 
     client = NcmClient(NcmConfig(min_request_interval=0, max_retries=2, retry_backoff=1.0))
     calls = 0
@@ -259,7 +259,7 @@ async def test_risk_control_462_gives_up_after_max_retries(
 async def test_retry_refreshes_the_csrf_token(monkeypatch: pytest.MonkeyPatch) -> None:
     """重试前要重新读 cookie：响应可能已经换了 __csrf。"""
 
-    monkeypatch.setattr("citric_ncm.client.asyncio.sleep", _no_sleep)
+    monkeypatch.setattr("citric_ncm.client._core.asyncio.sleep", _no_sleep)
 
     seen: list[str] = []
     client = NcmClient(
@@ -284,7 +284,7 @@ async def test_backoff_doubles(monkeypatch: pytest.MonkeyPatch) -> None:
     async def fake_sleep(seconds: float) -> None:
         slept.append(seconds)
 
-    monkeypatch.setattr("citric_ncm.client.asyncio.sleep", fake_sleep)
+    monkeypatch.setattr("citric_ncm.client._core.asyncio.sleep", fake_sleep)
 
     client = NcmClient(NcmConfig(min_request_interval=0, max_retries=3, retry_backoff=2.0))
 
@@ -367,7 +367,7 @@ class _FlakySession:
 async def test_transport_error_is_an_ncm_error(monkeypatch: pytest.MonkeyPatch) -> None:
     """网络层失败和业务错误同源：``except NcmError`` 一处兜住，再按 type 分流。"""
 
-    monkeypatch.setattr("citric_ncm.client.asyncio.sleep", _no_sleep)
+    monkeypatch.setattr("citric_ncm.client._core.asyncio.sleep", _no_sleep)
     session = _FlakySession(failures=99, response=None)
     client = _SessionClient(session, transport_retries=2)
 
@@ -390,7 +390,7 @@ async def test_transport_error_is_retried_then_succeeds(
     async def fake_sleep(seconds: float) -> None:
         slept.append(seconds)
 
-    monkeypatch.setattr("citric_ncm.client.asyncio.sleep", fake_sleep)
+    monkeypatch.setattr("citric_ncm.client._core.asyncio.sleep", fake_sleep)
     session = _FlakySession(failures=2, response=_FakeResponse({"code": 200, "ok": 1}))
     client = _SessionClient(session, transport_retries=2, transport_backoff=0.5)
 
@@ -403,7 +403,7 @@ async def test_transport_and_risk_retries_have_separate_budgets(
 ) -> None:
     """一次连接抖动不该吃掉 -462 的重试额度，反之亦然。"""
 
-    monkeypatch.setattr("citric_ncm.client.asyncio.sleep", _no_sleep)
+    monkeypatch.setattr("citric_ncm.client._core.asyncio.sleep", _no_sleep)
     client = NcmClient(NcmConfig(min_request_interval=0, max_retries=1, transport_retries=1))
     outcomes: list[Any] = [
         NcmTransportError("/api/x", None, "reset"),
@@ -532,7 +532,7 @@ async def test_session_is_created_lazily(monkeypatch: pytest.MonkeyPatch) -> Non
         async def close(self) -> None:
             return None
 
-    monkeypatch.setattr("citric_ncm.client.cffi_requests.AsyncSession", _Session)
+    monkeypatch.setattr("citric_ncm.client._core.cffi_requests.AsyncSession", _Session)
 
     client = NcmClient(NcmConfig(min_request_interval=0))
     assert client._session is None

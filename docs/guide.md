@@ -6,21 +6,24 @@
 ## 高层方法
 
 高层方法返回接口的完整 JSON 数据，只把嵌套过深的外层结构整理成稳定的信封。返回类型
-定义在 [`citric_ncm.types`](../src/citric_ncm/types.py)。
+定义在 [`citric_ncm.types`](../src/citric_ncm/types/)。
 
 高层方法统一用 verb 风格：`search` / `request` 保持动词，其余名词接口都加 `get_`。
 
 | 方法 | 返回 | 说明 |
 | --- | --- | --- |
 | `await client.search(keywords, *, type="song", limit=30, offset=0)` | `SearchResult` | 搜歌曲 / 专辑 / 歌手 / 歌单 / MV |
+| `await client.get_search_default_keyword()` | `SearchDefaultKeywordResult` | 搜索框默认词 / 热词 |
 | `await client.get_song(song_id)` | `Song` | 歌曲详情的原始条目 |
 | `await client.get_lyrics(song_id, *, word_by_word=False)` | `Lyrics` | 原样 LRC，不解析不截断 |
 | `await client.get_song_url(song_id, *, level="standard")` | `SongURL` | 播放直链的原始条目 |
 | `await client.get_playlist(playlist_id, *, track_limit=None, track_offset=0)` | `PlaylistResult` | 歌单元数据 + 完整曲目，按歌单顺序 |
 | `await client.get_album(album_id, *, track_limit=None, track_offset=0)` | `AlbumResult` | 专辑元数据 + 完整歌曲 |
-| `await client.get_artist_songs(artist_id, *, limit=30, offset=0)` | `ArtistSongsResult` | 歌手作品的原始响应 |
+| `await client.get_artist_songs(artist_id, *, limit=30, offset=0)` | `ArtistSongsResult` | 歌手作品的原始响应（v1） |
+| `await client.get_artist_songs_v2(artist_id, *, limit=30, offset=0)` | `ArtistSongsV2Result` | 歌手作品的新版响应（v2） |
 | `await client.get_comments(resource_id, *, type="song", limit=20, offset=0)` | `CommentsResult` | 热评 + 按时间倒序的最新评论 |
 | `await client.get_toplists()` | `ToplistsResult` | 所有排行榜的原始响应 |
+| `await client.get_toplists_v2()` | `ToplistsV2Result` | 新版权榜分组，含每榜前三首 |
 | `await client.get_recommended_playlists(*, limit=10)` | `list[Playlist]` | 推荐歌单 |
 | `await client.get_new_songs(*, limit=10)` | `list[NewSongEntry]` | 推荐新歌 |
 | `await client.request(route, data=None)` | `dict[str, Any]` | 任意 `/api/` 或 `/weapi/` 路由 |

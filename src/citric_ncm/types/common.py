@@ -1,0 +1,155 @@
+"""共享的 NetEase 响应条目类型。"""
+
+from __future__ import annotations
+
+from typing import Any, TypedDict
+
+
+class Artist(TypedDict, total=False):
+    id: int
+    name: str
+    alias: list[str] | None
+    trans: str | None
+    albumSize: int
+    musicSize: int
+    mvSize: int
+    picUrl: str
+    img1v1Url: str
+
+
+class Album(TypedDict, total=False):
+    id: int
+    name: str
+    artists: list[Artist]
+    ar: list[Artist]
+    size: int
+    publishTime: int
+    company: str
+    picUrl: str
+    blurPicUrl: str
+    description: str
+    subType: str
+    type: str
+
+
+class Song(TypedDict, total=False):
+    id: int
+    name: str
+    ar: list[Artist]
+    artists: list[Artist | str]
+    al: Album
+    album: Album | str
+    dt: int
+    duration: int
+    fee: int
+    mv: int
+    no: int
+    cd: str
+    alia: list[str] | None
+    tns: list[str] | None
+    pop: int
+    st: int
+    rt: str | None
+    publishTime: int
+    copyright: int
+    djId: int
+    mst: int
+    cp: int
+
+
+class User(TypedDict, total=False):
+    userId: int
+    id: int
+    nickname: str
+    avatarUrl: str
+    signature: str
+
+
+class TrackId(TypedDict):
+    id: int
+
+
+class ArtistToplist(TypedDict, total=False):
+    name: str
+    coverUrl: str
+    artists: list[Artist]
+    position: int
+    updateFrequency: str
+
+
+class Playlist(TypedDict, total=False):
+    id: int
+    name: str
+    creator: User | None
+    trackCount: int
+    playCount: int | float
+    subscribedCount: int
+    commentCount: int
+    coverImgUrl: str
+    picUrl: str
+    description: str
+    trackIds: list[TrackId] | None
+    tracks: list[Song] | None
+    updateTime: int
+    createTime: int
+    tags: list[str] | None
+    subscribed: bool
+
+
+class MV(TypedDict, total=False):
+    id: int
+    name: str
+    artistName: str
+    artistId: int
+    duration: int
+    playCount: int
+    cover: str
+    desc: str
+    publishTime: str
+
+
+class Comment(TypedDict, total=False):
+    commentId: int
+    user: User | None
+    content: str
+    time: int
+    timeStr: str
+    likedCount: int
+    liked: bool
+    beReplied: list[dict[str, Any]] | None
+    parentCommentId: int
+    replyCount: int
+
+
+class Toplist(Playlist, total=False):
+    updateFrequency: str
+
+
+class SongURL(TypedDict, total=False):
+    id: int
+    url: str | None
+    br: int
+    size: int
+    md5: str
+    code: int
+    expi: int
+    type: str
+    gain: float
+    peak: float
+    fee: int
+    uf: int
+    payed: int
+    flag: int
+    canExtend: bool
+    freeTrialInfo: dict[str, Any] | None
+    level: str
+    encodeType: str
+    time: int
+
+
+class NewSongEntry(TypedDict, total=False):
+    id: int
+    name: str
+    song: Song
+    alg: str
+    picUrl: str

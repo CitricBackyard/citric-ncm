@@ -8,6 +8,14 @@
 uv sync --group dev
 ```
 
+## 包结构
+
+- `src/citric_ncm/client/`：`_core.py` 管传输、cookie、节流与重试；`_search.py`、
+  `_content.py` 分别是搜索、内容接口的 mixin；`__init__.py` 组合成 `NcmClient`。
+- `src/citric_ncm/types/`：按 `common` / `search` / `content` / `auth` 拆分响应类型，
+  `__init__.py` 负责统一再导出。
+- 新增一组接口时优先放进对应的 mixin / 类型模块，避免继续把 `client.py` 堆大。
+
 ## 检查
 
 ```bash
@@ -40,8 +48,8 @@ $env:CITRIC_NCM_LIVE='1'; uv run pytest
 $env:CITRIC_NCM_LIVE='1'; uv run pytest tests/test_live.py --no-cov
 ```
 
-这会匿名请求搜索、歌曲详情和歌词，可能被 `-462` 风控挡住；失败时先换出口或稍后再试。
-CI 不设置这个环境变量，所以 live 用例默认跳过。
+这会匿名请求搜索、歌曲、歌单、专辑、榜单、推荐与新版公开接口，可能被 `-462` 风控挡住；
+失败时先换出口或稍后再试。CI 不设置这个环境变量，所以 live 用例默认跳过。
 
 live 用例会把每个原始响应写到仓库根目录的 `samples/live-<UTC>/<test>/`，该目录已
 gitignore。`manifest.json` 记录路由、URL、响应 `code` 与文件名；不记录请求体或 cookie。

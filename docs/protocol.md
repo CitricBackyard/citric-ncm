@@ -71,14 +71,17 @@ AES 使用 PKCS#7 补位，块对齐时补一整块。
 | 方法 | 路由 |
 | --- | --- |
 | `search` | `/api/cloudsearch/pc` |
+| `get_search_default_keyword` | `/api/search/default/keyword/get` |
 | `get_song` | `/api/v3/song/detail` |
 | `get_lyrics` | `/api/song/lyric`、`/api/song/lyric/v1` |
 | `get_song_url` | `/api/song/enhance/player/url/v1` |
 | `get_playlist` | `/api/v6/playlist/detail` + `/api/v3/song/detail` |
 | `get_album` | `/api/v1/album/<id>` |
 | `get_artist_songs` | `/api/v1/artist/songs` |
+| `get_artist_songs_v2` | `/api/v2/artist/songs` |
 | `get_comments` | `/api/v1/resource/hotcomments/<rid>`、`/api/v1/resource/comments/<rid>` |
 | `get_toplists` | `/api/toplist` |
+| `get_toplists_v2` | `/api/toplist/detail/v2` |
 | `get_recommended_playlists` | `/api/personalized/playlist` |
 | `get_new_songs` | `/api/personalized/newsong` |
 
