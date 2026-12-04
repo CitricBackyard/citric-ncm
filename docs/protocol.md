@@ -1,0 +1,133 @@
+# 协议与实现说明
+
+这份文档记录 `citric-ncm` 依赖的接口行为与实现选择；面向想改这个库或排查接口问题的
+读者。日常使用只需要看 [README](../README.md)。
+
+## 请求构造
+
+所有请求都是：
+
+```text
+POST https://music.163.com/weapi/<route>
+Content-Type: application/x-www-form-urlencoded
+
+params=<base64>&encSecKey=<hex>
+```
+
+`NcmClient.request("/api/foo")` 与 `NcmClient.request("/weapi/foo")` 都会发到
+`/weapi/foo`。明文 `/api/*` 的可用性按路由而异，而且会变，所以客户端不按路由猜，
+统一走加密通道。
+
+请求还会带上：
+
+- `Referer` / `Origin`：`https://music.163.com`
+- cookie：构造时传入的，加上服务端此前下发的
+- 表单里的 `csrf_token`：取自 cookie `__csrf`，没有就是空串
+
+TLS 指纹由 `curl-cffi` 的 `impersonate` 提供，默认跟随最新 `chrome`。网易对 TLS
+指纹敏感，换成普通 HTTP 客户端可能触发风控。
+
+## 参数加密
+
+`crypto.encrypt(payload)` 做三步：
+
+1. 明文 JSON 用固定密钥 `0CoJUm6Qyw8W8jud` 做 AES-128-CBC（IV
+   `0102030405060708`），结果再做一次 Base64；
+2. 上一步的 Base64 文本再用一个**随机 16 位密钥**（大小写字母 + 数字）做一次
+   AES-128-CBC，得到 `params`；
+3. 随机密钥**倒序**后做教科书式 RSA（无填充，`c = m^e mod n`），得到 `encSecKey`。
+
+AES 使用 PKCS#7 补位，块对齐时补一整块。
+
+### 两个必须保持的实现细节
+
+**RSA 不能带填充。** `padding.PKCS1v15()` 会塞 11 字节随机填充，同样的明文每次得到
+不同密文；服务端只做一次裸幂运算，解出来就是垃圾，表现为所有请求莫名失败。必须用
+`pow(m, e, n)`，保证结果唯一。`tests/test_crypto.py` 有确定性测试盯住这条。
+
+**`cryptography` 的 `Cipher` 不会自动补位。** 它是裸分组密码，PKCS#7 要手工做。
+
+## 响应
+
+网易回的是 `text/plain`，内容却是 JSON。客户端不看 `content-type`，直接尝试解析。
+
+- 响应体不是 JSON 对象 -> `NcmResponseError`（404 基本是路由写错；5xx 可重试）；
+- `code` 缺失、`200`、`201` -> 成功；
+- 其它 `code` -> `NcmError`，错误码会翻译成人话（`-462` / `-460` / `-447` / `-110`）。
+
+## 重试与节流
+
+- **最小间隔**：默认两次请求间隔至少 0.8 秒（`min_request_interval`）。网易对频率
+  敏感，不建议调到 0。
+- **`-462` 风控**：默认最多重试 2 次，起始退避 3 秒，每次翻倍。它可能几秒就放行，
+  也可能粘一阵；持续被拦时只能等或换出口。
+- **网络层失败**（连接重置、超时、5xx）：默认最多重试 2 次，起始退避 1 秒。
+- 风控额度与网络层额度分开计算，互不挤占。
+
+## 接口路由
+
+`tools` 用到的路由：
+
+| 功能 | 路由 |
+| --- | --- |
+| 搜索 | `/api/cloudsearch/pc` |
+| 歌曲详情 | `/api/v3/song/detail` |
+| 歌词 | `/api/song/lyric`、`/api/song/lyric/v1` |
+| 播放直链 | `/api/song/enhance/player/url/v1` |
+| 歌单详情 | `/api/v6/playlist/detail` |
+| 专辑详情 | `/api/v1/album/<id>` |
+| 歌手作品 | `/api/v1/artist/songs` |
+| 评论 | `/api/v1/resource/hotcomments/<rid>`、`/api/v1/resource/comments/<rid>` |
+| 排行榜 | `/api/toplist` |
+| 推荐歌单 | `/api/personalized/playlist` |
+| 推荐新歌 | `/api/personalized/newsong` |
+
+评论的 `rid` 前缀：歌 `R_SO_4_`、专辑 `R_AL_3_`、歌单 `A_PL_0_`、MV `R_MV_5_`、
+电台节目 `A_DJ_1_`。
+
+## 字段的新旧两套
+
+不同路由给的字段名不一致，投影函数两套都认：
+
+| 概念 | 新格式 | 老格式 |
+| --- | --- | --- |
+| 歌手 | `ar` | `artists` |
+| 专辑 | `al` | `album` |
+| 时长（毫秒） | `dt` | `duration` |
+
+`/api/v3/song/detail` 用新格式；`/api/v1/artist/songs` 与推荐新歌用老格式。老格式的
+`album` 还可能直接是专辑名字符串，而不是对象。
+
+搜索结果也是按类型放在不同集合里：`songs`、`albums`、`artists`、`playlists`、`mvs`，
+计数分别在 `songCount`、`albumCount` 等字段。只读 `songs` 会让搜歌手 / 专辑 / 歌单
+静默返回空结果。
+
+## cookie
+
+cookie 只存在内存里：
+
+- 构造时传入的 cookie 是起点；
+- 响应里的 `Set-Cookie` 会合并进 `client.cookies`；
+- cookie jar 会把 `PATH` / `DOMAIN` 之类的**属性名**也当键暴露出来，客户端会跳过
+  这些名字，否则它们会在后续请求里被当成 cookie 发回去；
+- 需要持久化时用 `client.cookie_snapshot()` 取副本，库本身不写磁盘。
+
+优先级：`NcmClient(cookies=...)` > `NcmConfig(cookies=...)`。
+
+## 时区
+
+接口返回的是 UTC 毫秒时间戳，投影里的日期字段按 `display_timezone` 渲染：
+
+- `local`：宿主时区，按每个时刻向操作系统要偏移（有夏令时的地区也正确）；
+- `utc`：UTC；
+- IANA 名：如 `Asia/Shanghai`。
+
+不显式指定时，同一份数据在 UTC 机器和 +08:00 机器上可能算出两个日期。CI 或归档场景
+建议写死 `utc`。依赖 `tzdata` 保证精简镜像上也有时区数据库。
+
+## 已知边界
+
+- 不含登录流程（扫码 / `eapi`）；需要登录态时由调用方自己获取 cookie 并传入。
+- 不解析 LRC；`raw_lyrics` 只给原样文本。
+- 不提供下载、缓存、并发批量抓取。
+- 付费 / 会员歌曲的播放直链需要登录态；匿名请求返回 `code=-110` 是接口正常行为。
