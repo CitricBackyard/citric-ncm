@@ -1,0 +1,123 @@
+# 使用指南
+
+`citric-ncm` 是 async-only 的客户端。一个 `NcmClient` 绑定一个事件循环，用完关掉会话
+（`async with` 会自动关）。
+
+## 高层方法
+
+高层方法返回接口的完整 JSON 数据，只把嵌套过深的外层结构整理成稳定的信封。返回类型
+定义在 [`citric_ncm.types`](../src/citric_ncm/types.py)。
+
+| 方法 | 返回 | 说明 |
+| --- | --- | --- |
+| `await client.search(keywords, *, type="song", limit=30, offset=0)` | `SearchResult` | 搜歌曲 / 专辑 / 歌手 / 歌单 / MV |
+| `await client.song(song_id)` | `Song` | 歌曲详情的原始条目 |
+| `await client.lyrics(song_id, *, word_by_word=False)` | `Lyrics` | 原样 LRC，不解析不截断 |
+| `await client.song_url(song_id, *, level="standard")` | `SongURL` | 播放直链的原始条目 |
+| `await client.playlist(playlist_id, *, track_limit=None, track_offset=0)` | `PlaylistResult` | 歌单元数据 + 完整曲目，按歌单顺序 |
+| `await client.album(album_id, *, track_limit=None, track_offset=0)` | `AlbumResult` | 专辑元数据 + 完整歌曲 |
+| `await client.artist_songs(artist_id, *, limit=30, offset=0)` | `ArtistSongsResult` | 歌手作品的原始响应 |
+| `await client.comments(resource_id, *, type="song", limit=20, offset=0)` | `CommentsResult` | 热评 + 按时间倒序的最新评论 |
+| `await client.toplists()` | `ToplistsResult` | 所有排行榜的原始响应 |
+| `await client.recommended_playlists(*, limit=10)` | `list[Playlist]` | 推荐歌单 |
+| `await client.new_songs(*, limit=10)` | `list[NewSongEntry]` | 推荐新歌 |
+| `await client.request(route, data=None)` | `dict[str, Any]` | 任意 `/api/` 或 `/weapi/` 路由 |
+
+- `track_limit=None` 表示从 `track_offset` 开始的全部曲目；`0` 只取元数据；正数是上限。
+- `PlaylistResult.tracks_truncated` / `AlbumResult.songs_truncated` 表示当前页之后还有
+  内容，配合 `track_offset` / `track_limit` 翻页。
+- 歌单曲目按批取（每批 500 首），顺序按 `trackIds` 还原；已下架的曲目会跳过。
+- `search` 的 `type` 和 `comments` 的 `type` 会做 `strip().lower()`，拼写错误抛 `ValueError`。
+
+## 类型
+
+- 响应类型是 `TypedDict`，运行时仍是普通 `dict`，未列出的字段原样保留。
+- 常用实体在 `citric_ncm.types`：`Song`、`Album`、`Artist`、`Playlist`、`Comment`、
+  `MV`、`SongURL`、`NewSongEntry`。
+- `Lyrics` 与 `NeteaseMetadata` 是 dataclass；歌词是原样文本，`word_by_word=True` 时
+  额外有 `yrc` / `yrc_translation`。
+- 不做 pydantic 运行时校验。接口字段会变，硬校验容易把新增字段变成错误；需要时可以
+  在外部用 `TypeAdapter` 包装同一套 TypedDict，或再加一个可选 extra。注意 pydantic
+  校验 TypedDict 时会丢掉未声明字段；要保留完整数据，应把校验结果只当断言、仍返回原
+  dict，或改用 `extra="allow"` 的模型。
+
+## 配置
+
+```python
+from citric_ncm import NcmClient, NcmConfig
+
+config = NcmConfig(timeout=15.0, min_request_interval=1.0)
+client = NcmClient(config)
+```
+
+| 字段 | 默认 | 说明 |
+| --- | --- | --- |
+| `impersonate` | `"chrome"` | `curl_cffi` 浏览器指纹；空串关闭伪装 |
+| `timeout` | `20.0` | 单次请求超时（秒） |
+| `min_request_interval` | `0.8` | 两次请求的最小间隔（秒） |
+| `max_retries` | `2` | `-462` 风控重试次数 |
+| `retry_backoff` | `3.0` | `-462` 退避起始值（秒），每次翻倍 |
+| `transport_retries` | `2` | 网络层重试次数 |
+| `transport_backoff` | `1.0` | 网络层退避起始值（秒），每次翻倍 |
+| `cookies` | `{}` | 初始 cookie |
+
+配置在构造时校验；非法值立即抛 `ValueError` / `TypeError`。
+
+## 错误
+
+接口相关的失败都是 `NcmError` 家族，`except NcmError` 一处兜住，再按 `type` /
+`retryable` 分流：
+
+| 类型 | `type` | 什么时候 | `retryable` |
+| --- | --- | --- | --- |
+| `NcmError` | `api` | 接口回了 JSON，但 `code` 不是成功（`-462` / `-460` / `-110` 等，已翻成人话） | 只有 `-462` 是 |
+| `NcmTransportError` | `transport` | 连接重置、超时、DNS 失败 | 是 |
+| `NcmResponseError` | `response` | 回的不是 JSON 对象；404 多为路由写错 | 5xx 是 |
+| `NcmNotFoundError` | `not_found` | 歌曲 / 歌单 / 专辑不存在（同时是 `LookupError`） | 否 |
+
+客户端自己已经按配置重试过 `-462` 与网络层失败，两份额度分开算。参数写错（不认识的
+`type`、负的 `limit` / `offset` / `track_limit`）仍然抛 `ValueError` 或 `TypeError`。
+
+## cookie 与登录
+
+cookie 只存在于内存里。构造时传入，服务端下发的新字段（尤其 `NMTID`）会自动合并进
+`client.cookies`；需要持久化时取一份副本自己保存：
+
+```python
+import asyncio
+
+from citric_ncm import NcmClient
+
+
+async def main() -> None:
+    client = NcmClient(cookies={"MUSIC_U": "...", "__csrf": "..."})
+    async with client:
+        await client.song_url(1)
+
+    saved = client.cookie_snapshot()  # 由调用方自己保管
+    print(sorted(saved))
+
+
+asyncio.run(main())
+```
+
+优先级：`NcmClient(cookies=...)` > `NcmConfig(cookies=...)`。库不读取也不写入任何
+用户目录；`__csrf` 会自动塞进每次请求的 `csrf_token`。
+
+匿名态下搜索、详情、歌词、歌单、专辑、评论、排行榜通常可用；个别资源仍可能受风控
+或版权策略影响。付费 / 会员歌曲的直链需要登录态，匿名请求的 `url` 是 `None`，属于
+接口正常行为。
+
+## 注意事项
+
+- **`-462` 风控**：可能几秒就放行，也可能粘一阵。客户端会指数退避重试；持续被拦时
+  只能等或换网络出口。
+- **`-460`**：网易判定"作弊"，多为非中国大陆出口 IP。
+- **响应是 `text/plain` 但内容是 JSON**：客户端不看 `content-type`，直接解析。
+- **TLS 指纹**：网易对指纹敏感，所以依赖 `curl-cffi` 伪装浏览器；不要换成普通的
+  `requests` / `aiohttp`，否则可能被风控。
+- **Windows 事件循环**：默认 Proactor 事件循环下 `curl-cffi` 会打一条
+  `CurlCffiWarning`（它会自动注册 selector 线程），功能不受影响；要消除警告可以在程序
+  入口设置 `asyncio.set_event_loop_policy(asyncio.WindowsSelectorEventLoopPolicy())`。
+- **不要跨线程 / 跨 `asyncio.run` 复用同一个 `NcmClient`**；用完关掉会话。
+- **163key**：只做文件标签元数据解密，不解析 NCM 容器；见 [163key](163key.md)。

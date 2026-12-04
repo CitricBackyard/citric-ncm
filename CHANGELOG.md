@@ -11,15 +11,17 @@ All notable changes to this project are documented here. The format follows
 ### Added
 
 - Async `NcmClient` for the NetEase Cloud Music web API, with the `/weapi/`
-  parameter encryption channel.
-- Request pacing, separate risk-control (`-462`) and transport retry budgets,
-  and a structured `NcmError` hierarchy.
+  parameter encryption channel, request pacing, separate risk-control
+  (`-462`) and transport retry budgets, and a structured `NcmError` hierarchy.
+- High-level client methods for search, song details, lyrics (including
+  word-by-word), playback URLs, playlists, albums, artist songs, comments,
+  toplists and recommendations. They return the API's full JSON data in stable
+  envelopes instead of trimmed projections.
+- TypedDict definitions for the public response shapes in `citric_ncm.types`,
+  plus `Lyrics` and `NeteaseMetadata` dataclasses. Typing is static only; no
+  runtime validation dependency is required.
+- `decrypt_163_key` for the `163 key(Don't modify):` metadata embedded in
+  downloaded music files, including `music:` and `dj:` payloads.
 - In-memory cookie handling driven by the caller; no configuration files and
   no writes to the user's home directory.
-- `tools` helpers for search, song detail, lyrics (including word-by-word),
-  playback URLs, playlists, albums, artist songs, comments, toplists and
-  recommendations.
-- Compact result projections that understand both the new and old field names
-  used by different routes.
-- Type annotations (`py.typed`), offline test suite, Ruff/ty configuration and
-  CI for Python 3.10 through 3.15.
+- Offline test suite, Ruff/ty configuration and CI for Python 3.10 through 3.15.

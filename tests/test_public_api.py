@@ -2,29 +2,26 @@
 
 from __future__ import annotations
 
-from importlib.metadata import PackageNotFoundError, version
-
-import pytest
+from importlib.metadata import version
 
 import citric_ncm
 from citric_ncm import (
+    KEY_163_PREFIX,
+    Lyrics,
     NcmClient,
     NcmConfig,
     NcmError,
     NcmNotFoundError,
     NcmResponseError,
     NcmTransportError,
+    NeteaseMetadata,
+    decrypt_163_key,
     encrypt,
-    tools,
 )
 
 
 def test_version_matches_installed_metadata() -> None:
-    try:
-        installed = version("citric-ncm")
-    except PackageNotFoundError:  # 源码树里没装包时跳过，别把测试变成安装检查
-        pytest.skip("citric-ncm is not installed in this environment")
-    assert citric_ncm.__version__ == installed
+    assert citric_ncm.__version__ == version("citric-ncm")
 
 
 def test_every_exported_name_exists() -> None:
@@ -32,18 +29,26 @@ def test_every_exported_name_exists() -> None:
         assert getattr(citric_ncm, name) is not None
 
 
-def test_tools_module_is_exported() -> None:
-    assert citric_ncm.tools is tools
+def test_types_module_is_exported() -> None:
+    assert citric_ncm.types is not None
+    assert citric_ncm.types.Song is not None
+    assert citric_ncm.types.SearchResult is not None
 
 
-def test_error_hierarchy() -> None:
+def test_error_hierarchy_uses_type_not_kind() -> None:
     assert issubclass(NcmTransportError, NcmError)
     assert issubclass(NcmResponseError, NcmError)
     assert issubclass(NcmNotFoundError, NcmError)
     assert issubclass(NcmNotFoundError, LookupError)
+    assert NcmTransportError.type == "transport"
+    assert not hasattr(NcmError, "kind")
 
 
 def test_core_types_are_importable() -> None:
     assert NcmClient.__name__ == "NcmClient"
     assert NcmConfig.__name__ == "NcmConfig"
     assert callable(encrypt)
+    assert callable(decrypt_163_key)
+    assert KEY_163_PREFIX == "163 key(Don't modify):"
+    assert Lyrics.__name__ == "Lyrics"
+    assert NeteaseMetadata.__name__ == "NeteaseMetadata"

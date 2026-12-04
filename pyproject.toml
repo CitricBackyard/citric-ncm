@@ -1,7 +1,7 @@
 [project]
 name = "citric-ncm"
 version = "0.1.0"
-description = "Async NetEase Cloud Music API client with the weapi encryption channel and typed result projections."
+description = "Async NetEase Cloud Music API client with /weapi encryption, typed JSON responses, and 163key metadata decryption."
 readme = "README.md"
 license = "MIT"
 license-files = ["LICENSE"]
@@ -13,6 +13,7 @@ keywords = [
     "cloudmusic",
     "ncm",
     "weapi",
+    "163key",
     "music",
     "api",
     "async",
@@ -39,7 +40,6 @@ classifiers = [
 dependencies = [
     "cryptography>=42",
     "curl-cffi>=0.15",
-    "tzdata>=2024.1",
 ]
 
 [dependency-groups]
@@ -58,7 +58,6 @@ build-backend = "uv_build"
 [tool.uv.build-backend]
 source-include = [
     "CHANGELOG.md",
-    "CONTRIBUTING.md",
     "docs/**",
     "examples/**",
     "tests/**",

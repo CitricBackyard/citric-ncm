@@ -1,8 +1,8 @@
 """异常层级。
 
 所有接口相关的失败都是 :class:`NcmError`，调用方一处 ``except`` 就能兜住，再按
-:attr:`NcmError.kind` / :attr:`NcmError.retryable` 分流。参数写错（不认识的搜索类型、
-负的 ``track_limit``）仍然抛 :class:`ValueError`：那是调用方的代码问题，不该和
+:attr:`NcmError.type` / :attr:`NcmError.retryable` 分流。参数写错（不认识的搜索类型、
+负的 ``limit``）仍然抛 :class:`ValueError`：那是调用方的代码问题，不该和
 "网易那边出了状况"混在一个类型里。
 """
 
@@ -53,7 +53,7 @@ class NcmError(RuntimeError):
     :param message: 接口给的原始说明；没有就留空。
     """
 
-    kind: str = "api"
+    type: str = "api"
 
     def __init__(self, route: str, code: Any = None, message: str = "") -> None:
         self.route = route
@@ -79,7 +79,7 @@ class NcmError(RuntimeError):
 class NcmTransportError(NcmError):
     """请求没发出去或没收到响应：连接被重置、超时、DNS 失败。可以退避重试。"""
 
-    kind = "transport"
+    type = "transport"
 
     def _describe(self) -> str:
         return f"NetEase API {self.route} failed (transport): {self.message}"
@@ -95,7 +95,7 @@ class NcmResponseError(NcmError):
     404 基本是路由写错了（或接口已下线）；5xx 是网关那边的问题，算可重试。
     """
 
-    kind = "response"
+    type = "response"
 
     def __init__(self, route: str, status: int | None, message: str = "") -> None:
         self.status = status
@@ -121,7 +121,7 @@ class NcmNotFoundError(NcmError, LookupError):
     同时是 :class:`LookupError`，批量处理时可以单独跳过。
     """
 
-    kind = "not_found"
+    type = "not_found"
 
     def _describe(self) -> str:
         return self.message or f"NetEase API {self.route} found no matching content"

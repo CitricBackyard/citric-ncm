@@ -12,11 +12,6 @@ from citric_ncm import NcmConfig
 def test_defaults() -> None:
     config = NcmConfig()
 
-    assert config.default_limit == 10
-    assert config.max_desc_chars == 120
-    assert config.max_playlist_tracks == 100
-    assert config.default_comment_limit == 20
-    assert config.display_timezone == "local"
     assert config.impersonate == "chrome"
     assert config.timeout == 20.0
     assert config.min_request_interval == 0.8
@@ -42,37 +37,23 @@ def test_repr_does_not_expose_cookie_values() -> None:
     assert "super-secret-value" not in text
 
 
-@pytest.mark.parametrize(
-    "field",
-    [
-        "default_limit",
-        "default_comment_limit",
-    ],
-)
-def test_rejects_non_positive_counts(field: str) -> None:
-    config = NcmConfig()
-    setattr(config, field, 0)
-    with pytest.raises(ValueError, match=field):
-        config.__post_init__()
+@pytest.mark.parametrize("field", ["max_retries", "transport_retries"])
+@pytest.mark.parametrize("value", [2.5, True, "2", None])
+def test_rejects_non_int_retries(field: str, value: object) -> None:
+    with pytest.raises(TypeError, match=field):
+        cast(Any, NcmConfig)(**{field: value})
 
 
-@pytest.mark.parametrize(
-    "field",
-    [
-        "max_desc_chars",
-        "max_playlist_tracks",
-        "min_request_interval",
-        "max_retries",
-        "retry_backoff",
-        "transport_retries",
-        "transport_backoff",
-    ],
-)
-def test_rejects_negative_numbers(field: str) -> None:
-    config = NcmConfig()
-    setattr(config, field, -1)
+@pytest.mark.parametrize("field", ["max_retries", "transport_retries"])
+def test_rejects_negative_retries(field: str) -> None:
     with pytest.raises(ValueError, match=field):
-        config.__post_init__()
+        cast(Any, NcmConfig)(**{field: -1})
+
+
+@pytest.mark.parametrize("field", ["retry_backoff", "transport_backoff"])
+def test_rejects_negative_backoff(field: str) -> None:
+    with pytest.raises(ValueError, match=field):
+        cast(Any, NcmConfig)(**{field: -0.1})
 
 
 def test_rejects_zero_timeout() -> None:
@@ -86,6 +67,11 @@ def test_rejects_non_numeric_timeout(value: object) -> None:
         cast(Any, NcmConfig)(timeout=value)
 
 
+def test_rejects_negative_request_interval() -> None:
+    with pytest.raises(ValueError, match="min_request_interval"):
+        NcmConfig(min_request_interval=-1)
+
+
 def test_rejects_non_string_impersonate() -> None:
     with pytest.raises(TypeError, match="impersonate"):
         cast(Any, NcmConfig)(impersonate=123)
@@ -94,26 +80,3 @@ def test_rejects_non_string_impersonate() -> None:
 def test_rejects_non_dict_cookies() -> None:
     with pytest.raises(TypeError, match="cookies"):
         cast(Any, NcmConfig)(cookies=[])
-
-
-def test_accepts_known_timezones() -> None:
-    assert NcmConfig(display_timezone="UTC").display_timezone == "UTC"
-    assert NcmConfig(display_timezone="Asia/Shanghai").display_timezone == "Asia/Shanghai"
-
-
-def test_rejects_unknown_timezone() -> None:
-    with pytest.raises(ValueError, match="unknown timezone"):
-        NcmConfig(display_timezone="Mars/Olympus_Mons")
-
-
-def test_rejects_non_string_timezone() -> None:
-    config = NcmConfig()
-    cast(Any, config).display_timezone = None
-    with pytest.raises(TypeError, match="display_timezone"):
-        config.__post_init__()
-
-
-@pytest.mark.parametrize("value", [2.5, True, "2", None])
-def test_rejects_non_int_counts(value: object) -> None:
-    with pytest.raises(TypeError, match="max_retries"):
-        cast(Any, NcmConfig)(max_retries=value)

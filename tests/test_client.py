@@ -174,7 +174,7 @@ async def test_business_error_raises_with_code() -> None:
         await client.request("/api/song/enhance/player/url/v1")
 
     assert exc.value.code == -110
-    assert exc.value.kind == "api"
+    assert exc.value.type == "api"
     assert exc.value.retryable is False
     assert "需要登录" in str(exc.value)
 
@@ -319,7 +319,7 @@ async def test_non_json_404_points_at_the_route() -> None:
 
     assert "<html>" in str(exc.value)
     assert exc.value.status == 404
-    assert exc.value.kind == "response"
+    assert exc.value.type == "response"
     assert exc.value.retryable is False
     assert isinstance(exc.value, NcmError)
 
@@ -361,7 +361,7 @@ class _FlakySession:
 
 
 async def test_transport_error_is_an_ncm_error(monkeypatch: pytest.MonkeyPatch) -> None:
-    """网络层失败和业务错误同源：``except NcmError`` 一处兜住，再按 kind 分流。"""
+    """网络层失败和业务错误同源：``except NcmError`` 一处兜住，再按 type 分流。"""
 
     monkeypatch.setattr("citric_ncm.client.asyncio.sleep", _no_sleep)
     session = _FlakySession(failures=99, response=None)
@@ -371,7 +371,7 @@ async def test_transport_error_is_an_ncm_error(monkeypatch: pytest.MonkeyPatch) 
         await client.request("/api/x")
 
     assert isinstance(exc.value, NcmError)
-    assert exc.value.kind == "transport"
+    assert exc.value.type == "transport"
     assert exc.value.retryable is True
     assert session.posts == 3, "transport_retries=2 时总共 3 次（首发 + 2 次重试）"
 

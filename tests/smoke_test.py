@@ -11,8 +11,18 @@ from __future__ import annotations
 
 from importlib.metadata import version as distribution_version
 
-from citric_ncm import NcmClient, NcmConfig, NcmError, __version__, encrypt
-from citric_ncm.tools import song_summary
+from citric_ncm import (
+    KEY_163_PREFIX,
+    Lyrics,
+    NcmClient,
+    NcmConfig,
+    NcmError,
+    NeteaseMetadata,
+    __version__,
+    decrypt_163_key,
+    encrypt,
+    types,
+)
 
 
 def main() -> None:
@@ -20,7 +30,7 @@ def main() -> None:
 
     config = NcmConfig()
     assert config.timeout > 0
-    assert config.default_limit == 10
+    assert config.min_request_interval >= 0
 
     client = NcmClient(config)
     assert client.config is config
@@ -30,8 +40,11 @@ def main() -> None:
     assert set(payload) == {"params", "encSecKey"}
     assert len(payload["encSecKey"]) == 256
 
-    summary = song_summary({"id": 1, "name": "x", "ar": [{"name": "y"}]})
-    assert summary["name"] == "x"
+    assert KEY_163_PREFIX == "163 key(Don't modify):"
+    assert callable(decrypt_163_key)
+    assert Lyrics.__name__ == "Lyrics"
+    assert NeteaseMetadata.__name__ == "NeteaseMetadata"
+    assert types.Song is not None
     assert issubclass(NcmError, RuntimeError)
 
     print(f"citric-ncm {__version__} smoke test passed")
