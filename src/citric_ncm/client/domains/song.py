@@ -10,6 +10,8 @@ from ...types import Lyrics, Song, SongChorusResult, SongURL, WordLyrics
 from .._helpers import _dict_entries, _lyric_text, _numeric_id
 from .._protocol import _ClientProtocol
 
+_SONG_LEVELS = frozenset({"standard", "higher", "exhigh", "lossless", "hires", "jyeffect", "sky", "jymaster"})
+
 
 class SongApi:
     """``client.song`` 领域。"""
@@ -37,7 +39,7 @@ class SongApi:
             {"id": str(numeric_id), "lv": -1, "kv": -1, "tv": -1, "rv": -1},
         )
         return Lyrics(
-            id=song_id,
+            id=numeric_id,
             lrc=_lyric_text(body, "lrc"),
             translation=_lyric_text(body, "tlyric"),
             romaji=_lyric_text(body, "romalrc"),
@@ -66,7 +68,7 @@ class SongApi:
             },
         )
         return WordLyrics(
-            id=song_id,
+            id=numeric_id,
             lrc=_lyric_text(body, "lrc"),
             translation=_lyric_text(body, "tlyric"),
             romaji=_lyric_text(body, "romalrc"),
@@ -93,15 +95,23 @@ class SongApi:
     ) -> SongURL:
         """播放直链（返回 ``data[0]`` 的完整条目）。
 
-        能拿到哪一档取决于账号与歌曲的 ``fee``。``fee`` 非 0 的歌在匿名态下
-        ``url`` 是 ``None``，这是接口的正常行为。
+        可用档位：``standard`` / ``higher`` / ``exhigh`` / ``lossless`` / ``hires`` /
+        ``jyeffect`` / ``sky`` / ``jymaster``。匿名态或版权限制下，服务端可能降级或
+        把 ``url`` / ``code`` 标成不可用；这些字段已在 ``SongURL`` 中允许 ``None``。
         """
+
+        if not isinstance(level, str):
+            raise TypeError(f"level must be a string, got {type(level).__name__}")
+        normalized_level = level.strip().lower()
+        if normalized_level not in _SONG_LEVELS:
+            allowed = " / ".join(sorted(_SONG_LEVELS))
+            raise ValueError(f"level must be one of {allowed}, got {level!r}")
 
         numeric_id = _numeric_id(song_id, name="song_id")
         route = "/api/song/enhance/player/url/v1"
         body = await self._client.request(
             route,
-            {"ids": f"[{numeric_id}]", "level": level, "encodeType": "flac"},
+            {"ids": f"[{numeric_id}]", "level": normalized_level, "encodeType": "flac"},
         )
         data = body.get("data")
         if not isinstance(data, list) or not data or not isinstance(data[0], dict):

@@ -17,7 +17,7 @@ class CarouselComment(TypedDict, total=False):
 
     alg: str | None
     commentId: int
-    commentType: int
+    commentType: int | None
     content: str
     nickname: str
     subTitle: str | None

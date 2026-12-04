@@ -85,6 +85,7 @@ def test_error_hierarchy_uses_type_not_kind() -> None:
     assert issubclass(NcmNotFoundError, LookupError)
     assert NcmTransportError.type == "transport"
     assert not hasattr(NcmError, "kind")
+    assert "login" in str(NcmError("/api/login/token/refresh", 301)).lower()
 
 
 def test_core_types_are_importable() -> None:

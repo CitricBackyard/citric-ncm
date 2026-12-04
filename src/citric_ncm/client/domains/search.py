@@ -114,18 +114,15 @@ class SearchApi:
 
         return cast("MVSearchResult", await self._search(keywords, "mv", limit=limit, offset=offset))
 
-    async def podcasts(
-        self,
-        keywords: str,
-        *,
-        limit: int = 30,
-        offset: int = 0,
-    ) -> PodcastSearchResult:
-        """搜播客 / 电台。"""
+    async def podcasts(self, keywords: str) -> PodcastSearchResult:
+        """搜播客 / 电台。
+
+        该搜索类型固定返回 10 条，服务端不接受 offset；因此这里不提供分页参数。
+        """
 
         return cast(
             "PodcastSearchResult",
-            await self._search(keywords, "podcast", limit=limit, offset=offset),
+            await self._search(keywords, "podcast", limit=10, offset=0),
         )
 
     async def default_keyword(self) -> SearchDefaultKeywordResult:

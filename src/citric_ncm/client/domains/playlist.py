@@ -8,7 +8,7 @@ from typing import cast
 from ..._validation import limit as _limit
 from ..._validation import offset as _offset
 from ..._validation import track_limit as _track_limit
-from ...errors import NcmNotFoundError
+from ...errors import NcmError, NcmNotFoundError
 from ...types import (
     HighQualityPlaylistsResult,
     Playlist,
@@ -45,7 +45,12 @@ class PlaylistApi:
         limit = _track_limit(track_limit)
         offset = _offset(track_offset, name="track_offset")
         route = "/api/v6/playlist/detail"
-        body = await self._client.request(route, {"id": str(numeric_id), "n": 100000, "s": 8})
+        try:
+            body = await self._client.request(route, {"id": str(numeric_id), "n": 100000, "s": 8})
+        except NcmError as exc:
+            if exc.code == 404:
+                raise NcmNotFoundError(route, message=exc.message) from exc
+            raise
         playlist = body.get("playlist")
         if not isinstance(playlist, dict) or not (playlist.get("id") or playlist.get("name")):
             raise NcmNotFoundError(route, message=f"playlist {playlist_id} not found")
@@ -57,6 +62,7 @@ class PlaylistApi:
                 track_ids.append(raw_id)
         picked, truncated = _page(track_ids, limit=limit, offset=offset)
         tracks = await self._songs_by_id(picked)
+        playlist["tracks"] = tracks
         return {
             "playlist": cast("Playlist", playlist),
             "tracks": tracks,

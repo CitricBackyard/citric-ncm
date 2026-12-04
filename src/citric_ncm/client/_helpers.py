@@ -91,14 +91,19 @@ def _page(items: list[_T], *, limit: int | None, offset: int) -> tuple[list[_T],
 
 
 def _numeric_id(value: int | str, *, name: str) -> int:
-    """把 id 统一成 int；非数字抛 ``ValueError``。"""
+    """把 id 统一成 int；拒绝浮点、布尔和其他非数字类型。"""
 
     if isinstance(value, bool):
-        raise TypeError(f"{name} must be an int or str, got bool")
-    try:
-        return int(value)
-    except (TypeError, ValueError) as exc:
-        raise ValueError(f"{name} must be an integer, got {value!r}") from exc
+        raise TypeError(f"{name} must be an int or numeric string, got bool")
+    if isinstance(value, int):
+        return value
+    if isinstance(value, str):
+        text = value.strip()
+        digits = text[1:] if text[:1] in {"+", "-"} else text
+        if digits and digits.isascii() and digits.isdigit():
+            return int(text)
+        raise ValueError(f"{name} must be an integer, got {value!r}")
+    raise TypeError(f"{name} must be an int or numeric string, got {type(value).__name__}")
 
 
 def _lyric_text(body: dict[str, Any], key: str) -> str | None:

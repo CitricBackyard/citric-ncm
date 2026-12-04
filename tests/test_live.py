@@ -220,7 +220,7 @@ async def test_new_content_endpoints() -> None:
 
 async def test_podcast_endpoints() -> None:
     async with _live_client("podcast") as client:
-        found = await client.search.podcasts(LIVE_PODCAST_KEYWORD, limit=1)
+        found = await client.search.podcasts(LIVE_PODCAST_KEYWORD)
         assert found["items"]
         podcast_id = int(found["items"][0]["id"])
 

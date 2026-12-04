@@ -6,7 +6,8 @@
 ## 高层接口
 
 高层接口按领域挂在 `NcmClient` 上，每个领域共享同一个 transport。方法返回接口的完整
-JSON 数据，只把嵌套过深的外层结构整理成稳定的信封。返回类型定义在
+JSON 数据；各方法有自己的稳定顶层结构（完整实体、列表、结果信封或带 `code` 的原始
+body），不承诺统一的 envelope。返回类型定义在
 [`citric_ncm.types`](../src/citric_ncm/types/)。
 
 | 调用 | 返回 | 说明 |
@@ -16,7 +17,7 @@ JSON 数据，只把嵌套过深的外层结构整理成稳定的信封。返回
 | `await client.search.artists(keywords, *, limit=30, offset=0)` | `ArtistSearchResult` | 搜歌手 |
 | `await client.search.playlists(keywords, *, limit=30, offset=0)` | `PlaylistSearchResult` | 搜歌单 |
 | `await client.search.mvs(keywords, *, limit=30, offset=0)` | `MVSearchResult` | 搜 MV |
-| `await client.search.podcasts(keywords, *, limit=30, offset=0)` | `PodcastSearchResult` | 搜播客 |
+| `await client.search.podcasts(keywords)` | `PodcastSearchResult` | 搜播客；固定返回 10 条，不分页 |
 | `await client.search.charts()` | `SearchChartsResult` | 搜索页榜单入口与热词 |
 | `await client.search.default_keyword()` | `SearchDefaultKeywordResult` | 搜索框默认词 / 热词 |
 | `await client.search.suggestions(keyword)` | `SearchSuggestResult` | 搜索联想 |
@@ -24,7 +25,7 @@ JSON 数据，只把嵌套过深的外层结构整理成稳定的信封。返回
 | `await client.song.lyrics(song_id)` | `Lyrics` | 经典 LRC，原样不解析 |
 | `await client.song.word_lyrics(song_id)` | `WordLyrics` | 逐字歌词（v1），可能没有 yrc |
 | `await client.song.chorus(song_id)` | `SongChorusResult` | 副歌时间段 |
-| `await client.song.url(song_id, *, level="standard")` | `SongURL` | 播放直链的原始条目 |
+| `await client.song.url(song_id, *, level="standard")` | `SongURL` | 播放直链；支持 standard / higher / exhigh / lossless / hires / jyeffect / sky / jymaster |
 | `await client.playlist.get(playlist_id, *, track_limit=None, track_offset=0)` | `PlaylistResult` | 歌单元数据 + 完整曲目，按歌单顺序 |
 | `await client.playlist.categories()` | `PlaylistCategoriesResult` | 歌单分类与推荐入口 |
 | `await client.playlist.high_quality(*, cat="全部", limit=30, lasttime=0)` | `HighQualityPlaylistsResult` | 精品歌单，`lasttime` 翻页 |
@@ -52,6 +53,10 @@ JSON 数据，只把嵌套过深的外层结构整理成稳定的信封。返回
 - `track_limit=None` 表示从 `track_offset` 开始的全部曲目；`0` 只取元数据；正数是上限。
 - `PlaylistResult.tracks_truncated` / `AlbumResult.songs_truncated` 表示当前页之后还有
   内容，配合 `track_offset` / `track_limit` 翻页。
+- 歌单/专辑结果里的 `tracks` / `songs` 以顶层字段为准；嵌套的原始歌单条目也可能带
+  服务端预览列表，不要用它判断完整曲目。
+- `song.url()` 的 `level` 会做白名单校验；服务端可能因账号/版权降级，返回条目里的
+  `level` / `encodeType` 以服务端为准。不可用时 `url` 和部分字段会是 `None`。
 - 歌单曲目按批取（每批 500 首），顺序按 `trackIds` 还原；已下架的曲目会跳过。
 - `client.comments.get` 的 `type` 会做 `strip().lower()`，拼写错误抛 `ValueError`。
 
@@ -172,11 +177,11 @@ asyncio.run(main())
 客户端不会主动续期 `MUSIC_U`；登录态需要续期时调用 `client.auth.refresh()`：它会补上
 缺失的 `os=pc` / `appver=2.10.13`，以 route `/api/login/token/refresh` 调用
 `/weapi/login/token/refresh`，并把新的 `MUSIC_U` / `__csrf` 写回同一个 cookie jar。
-没有登录 cookie 时这个调用会失败。
+没有登录 cookie 或登录态失效时，接口会返回 301，错误信息会明确提示需要重新登录。
 
-匿名态下搜索、详情、歌词、歌单、专辑、评论、排行榜、播客与节目通常可用；个别资源仍可能受风控
-或版权策略影响。付费 / 会员歌曲的直链需要登录态，匿名请求的 `url` 是 `None`，属于
-接口正常行为。
+匿名态下搜索、详情、歌词、歌单、专辑、评论、排行榜、播客与节目通常可用；个别资源仍可能受风控、
+账号状态或版权策略影响。付费 / 会员歌曲的直链通常需要登录态，匿名请求的 `url` 可能是
+`None`，也可能因资源下架返回不可用条目。
 
 ## 注意事项
 

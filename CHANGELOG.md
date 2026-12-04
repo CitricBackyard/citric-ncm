@@ -22,6 +22,14 @@ Target release: `0.2.0a0` (not tagged).
 - Normalized version-suffixed method names: `artist.songs()` now uses the v2
   endpoint, `artist.songs_legacy()` keeps v1, and `toplists.groups()` replaces
   `toplists.v2()`. Corresponding result types dropped their version suffixes.
+- `client.search.podcasts()` no longer exposes `limit`/`offset`; the endpoint
+  returns a fixed 10-item block.
+- `playlist.get()` and `album.get()` map API 404 responses to
+  `NcmNotFoundError`.
+- `song.url()` validates `level`; `SongURL` fields now model unavailable
+  entries (`None`) and `_numeric_id()` rejects floats instead of truncating.
+- Result docs/types were tightened for nullable fields, carousel comments,
+  chart item types and nested playlist tracks.
 
 ### Removed
 

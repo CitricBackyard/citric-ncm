@@ -90,7 +90,7 @@ class PodcastResult(TypedDict, total=False):
 
     code: int
     djRadio: Podcast
-    picId: int
+    picId: int | str
 
 
 class PodcastCategoriesResult(TypedDict, total=False):

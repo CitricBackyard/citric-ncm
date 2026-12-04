@@ -28,6 +28,7 @@ _BLOCKED_CODES: dict[int, str] = {
         "flagged as cheating by NetEase (usually a non-mainland / overseas egress IP); "
         "use from a normal mainland network."
     ),
+    301: "login required or the session is no longer valid; log in again.",
     -447: "login session expired or kicked offline; log in again.",
     -110: "login or VIP membership required.",
 }

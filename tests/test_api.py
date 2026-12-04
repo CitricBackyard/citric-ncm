@@ -9,7 +9,7 @@ from typing import Any, cast
 import pytest
 
 from citric_ncm import NcmClient, NcmConfig, WordLyrics
-from citric_ncm.errors import NcmNotFoundError, NcmResponseError
+from citric_ncm.errors import NcmError, NcmNotFoundError, NcmResponseError
 
 
 class _ReplayClient(NcmClient):
@@ -160,6 +160,10 @@ async def test_song_rejects_non_numeric_id() -> None:
         await client.song.get("abc")
     with pytest.raises(TypeError, match="song_id"):
         await client.song.get(True)
+    with pytest.raises(TypeError, match="song_id"):
+        await client.song.get(cast(Any, 1.5))
+    with pytest.raises(TypeError, match="song_id"):
+        await client.song.get(cast(Any, float("inf")))
 
 
 async def test_lyrics_returns_classic_lrc_only() -> None:
@@ -239,6 +243,17 @@ async def test_song_url_returns_the_raw_entry() -> None:
     )
 
 
+async def test_song_url_rejects_unknown_level() -> None:
+    client = _ReplayClient({"data": [{"id": 1, "url": "x"}]})
+
+    with pytest.raises(ValueError, match="level"):
+        await client.song.url(1, level="bogus")
+    with pytest.raises(TypeError, match="level"):
+        await client.song.url(1, level=cast(Any, 1))
+
+    assert client.calls == []
+
+
 async def test_song_url_rejects_empty_data() -> None:
     client = _ReplayClient({"data": []})
 
@@ -274,6 +289,7 @@ async def test_playlist_restores_the_playlist_order() -> None:
 
     assert result["playlist"]["name"] == "测试歌单"
     assert [song["name"] for song in result["tracks"]] == ["三", "一", "二"]
+    assert result["playlist"]["tracks"] == result["tracks"]
     assert result["track_offset"] == 0
     assert result["tracks_truncated"] is False
     assert [route for route, _ in client.calls] == [
@@ -333,6 +349,30 @@ async def test_playlist_rejects_empty_shell() -> None:
         await client.playlist.get(1)
 
 
+async def test_playlist_maps_404_to_not_found(monkeypatch: pytest.MonkeyPatch) -> None:
+    client = _ReplayClient({})
+
+    async def fail(route: str, data: Mapping[str, Any] | None = None) -> dict[str, Any]:
+        raise NcmError(route, 404, "missing playlist")
+
+    monkeypatch.setattr(client, "request", fail)
+
+    with pytest.raises(NcmNotFoundError, match="missing playlist"):
+        await client.playlist.get(1)
+
+
+async def test_playlist_preserves_other_api_errors(monkeypatch: pytest.MonkeyPatch) -> None:
+    client = _ReplayClient({})
+
+    async def fail(route: str, data: Mapping[str, Any] | None = None) -> dict[str, Any]:
+        raise NcmError(route, 500, "server error")
+
+    monkeypatch.setattr(client, "request", fail)
+
+    with pytest.raises(NcmError, match="500"):
+        await client.playlist.get(1)
+
+
 ALBUM = {
     "album": {"id": 1, "name": "测试专辑", "size": 3},
     "songs": [
@@ -366,6 +406,30 @@ async def test_album_rejects_empty_shell() -> None:
     client = _ReplayClient({"album": {}})
 
     with pytest.raises(NcmNotFoundError, match=r"album .* not found"):
+        await client.album.get(1)
+
+
+async def test_album_maps_404_to_not_found(monkeypatch: pytest.MonkeyPatch) -> None:
+    client = _ReplayClient({})
+
+    async def fail(route: str, data: Mapping[str, Any] | None = None) -> dict[str, Any]:
+        raise NcmError(route, 404, "missing album")
+
+    monkeypatch.setattr(client, "request", fail)
+
+    with pytest.raises(NcmNotFoundError, match="missing album"):
+        await client.album.get(1)
+
+
+async def test_album_preserves_other_api_errors(monkeypatch: pytest.MonkeyPatch) -> None:
+    client = _ReplayClient({})
+
+    async def fail(route: str, data: Mapping[str, Any] | None = None) -> dict[str, Any]:
+        raise NcmError(route, 500, "server error")
+
+    monkeypatch.setattr(client, "request", fail)
+
+    with pytest.raises(NcmError, match="500"):
         await client.album.get(1)
 
 

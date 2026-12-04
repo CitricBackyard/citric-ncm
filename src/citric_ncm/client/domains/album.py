@@ -6,7 +6,7 @@ from typing import cast
 
 from ..._validation import offset as _offset
 from ..._validation import track_limit as _track_limit
-from ...errors import NcmNotFoundError
+from ...errors import NcmError, NcmNotFoundError
 from ...types import Album, AlbumResult, AlbumStatsResult, Song
 from .._helpers import _dict_entries, _numeric_id, _page
 from .._protocol import _ClientProtocol
@@ -41,13 +41,19 @@ class AlbumApi:
         limit = _track_limit(track_limit)
         offset = _offset(track_offset, name="track_offset")
         route = f"/api/v1/album/{numeric_id}"
-        body = await self._client.request(route, {})
+        try:
+            body = await self._client.request(route, {})
+        except NcmError as exc:
+            if exc.code == 404:
+                raise NcmNotFoundError(route, message=exc.message) from exc
+            raise
         album = body.get("album")
         if not isinstance(album, dict) or not (album.get("id") or album.get("name")):
             raise NcmNotFoundError(route, message=f"album {album_id} not found")
 
         songs = _dict_entries(body, "songs")
         selected, truncated = _page(songs, limit=limit, offset=offset)
+        album["songs"] = selected
         return {
             "album": cast("Album", album),
             "songs": cast("list[Song]", selected),

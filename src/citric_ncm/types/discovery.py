@@ -19,9 +19,9 @@ class PrivateRadioResult(TypedDict, total=False):
 
     code: int
     data: list[Song]
-    tag: str
+    tag: str | None
     popAdjust: bool
-    extTransMap: dict[str, Any]
+    extTransMap: dict[str, Any] | None
 
 
 class RecentPlayResource(TypedDict, total=False):

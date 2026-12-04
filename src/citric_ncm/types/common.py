@@ -35,19 +35,19 @@ class Album(TypedDict, total=False):
 class Song(TypedDict, total=False):
     id: int
     name: str
-    ar: list[Artist]
-    artists: list[Artist | str]
-    al: Album
-    album: Album | str
-    dt: int
-    duration: int
+    ar: list[Artist] | None
+    artists: list[Artist | str] | None
+    al: Album | None
+    album: Album | str | None
+    dt: int | None
+    duration: int | None
     fee: int
     mv: int
     no: int
     cd: str
     alia: list[str] | None
     tns: list[str] | None
-    pop: int
+    pop: int | float
     st: int
     rt: str | None
     publishTime: int
@@ -130,20 +130,20 @@ class SongURL(TypedDict, total=False):
     url: str | None
     br: int
     size: int
-    md5: str
+    md5: str | None
     code: int
     expi: int
-    type: str
+    type: str | None
     gain: float
-    peak: float
+    peak: float | None
     fee: int
-    uf: int
+    uf: int | None
     payed: int
     flag: int
     canExtend: bool
     freeTrialInfo: dict[str, Any] | None
-    level: str
-    encodeType: str
+    level: str | None
+    encodeType: str | None
     time: int
 
 
