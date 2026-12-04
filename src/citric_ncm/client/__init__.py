@@ -73,17 +73,6 @@ class NcmClient(_ClientCore):
     :param cookies: 初始 cookie，优先级高于 ``config.cookies``。
     """
 
-    song: SongApi
-    album: AlbumApi
-    artist: ArtistApi
-    playlist: PlaylistApi
-    podcast: PodcastApi
-    search: SearchApi
-    comments: CommentsApi
-    toplists: ToplistsApi
-    discovery: DiscoveryApi
-    auth: AuthApi
-
     def __init__(
         self,
         config: NcmConfig | None = None,
