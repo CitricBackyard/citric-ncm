@@ -42,12 +42,14 @@ def test_client_exposes_domain_namespaces() -> None:
         "comments",
         "toplists",
         "discovery",
+        "auth",
     ):
         assert hasattr(client, name), name
 
     assert callable(client.song.get)
     assert callable(client.search.podcasts)
     assert callable(client.podcast.programs)
+    assert callable(client.auth.refresh)
     assert not [name for name in dir(client) if name.startswith("get_")]
     assert not callable(client.search)
 

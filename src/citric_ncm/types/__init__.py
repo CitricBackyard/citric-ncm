@@ -14,6 +14,7 @@ from __future__ import annotations
 
 from .album import AlbumResult
 from .artist import ArtistSongsResult, ArtistSongsV2Result
+from .auth import TokenRefreshResult
 from .comments import CommentsResult, CommentType
 from .common import (
     MV,
@@ -113,6 +114,7 @@ __all__ = [
     "Song",
     "SongSearchResult",
     "SongURL",
+    "TokenRefreshResult",
     "Toplist",
     "ToplistV2Group",
     "ToplistV2Item",

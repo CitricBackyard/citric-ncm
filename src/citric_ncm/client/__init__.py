@@ -23,6 +23,7 @@ from ._helpers import DOMAIN
 from .domains import (
     AlbumApi,
     ArtistApi,
+    AuthApi,
     CommentsApi,
     DiscoveryApi,
     PlaylistApi,
@@ -61,6 +62,7 @@ class NcmClient(_ClientCore):
     - ``client.comments``：跨资源评论
     - ``client.toplists``：榜单
     - ``client.discovery``：推荐与发现
+    - ``client.auth``：登录态续期
 
     可以当异步上下文管理器用：``async with NcmClient(config) as client: ...``，
     退出时关掉会话。
@@ -78,6 +80,7 @@ class NcmClient(_ClientCore):
     comments: CommentsApi
     toplists: ToplistsApi
     discovery: DiscoveryApi
+    auth: AuthApi
 
     def __init__(
         self,
@@ -95,6 +98,7 @@ class NcmClient(_ClientCore):
         self.comments = CommentsApi(self)
         self.toplists = ToplistsApi(self)
         self.discovery = DiscoveryApi(self)
+        self.auth = AuthApi(self)
 
     async def __aenter__(self) -> NcmClient:
         return self

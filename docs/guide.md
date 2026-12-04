@@ -39,6 +39,7 @@ JSON 数据，只把嵌套过深的外层结构整理成稳定的信封。返回
 | `await client.podcast.categories()` | `PodcastCategoriesResult` | 播客分类 |
 | `await client.podcast.programs(podcast_id, *, limit=30, offset=0, asc=False)` | `PodcastProgramsResult` | 电台节目列表 |
 | `await client.podcast.program(program_id)` | `ProgramResult` | 单集节目详情 |
+| `await client.auth.refresh()` | `TokenRefreshResult` | 续期 `MUSIC_U`，需要登录 cookie |
 | `await client.request(route, data=None)` | `dict[str, Any]` | 任意 `/api/` 或 `/weapi/` 路由 |
 
 - `track_limit=None` 表示从 `track_offset` 开始的全部曲目；`0` 只取元数据；正数是上限。
@@ -64,6 +65,7 @@ NcmClient
   toplists   get, v2
   discovery  private_radio, recent_plays,
              recommended_playlists, new_songs
+  auth       refresh
 ```
 
 `request`、`cookie_snapshot`、`close` 和 async context manager 留在 `NcmClient` 上。
@@ -146,8 +148,9 @@ asyncio.run(main())
 用户目录；`__csrf` 会自动塞进每次请求的 `csrf_token`。
 
 客户端不会主动续期 `MUSIC_U`，也不解析 cookie 的过期时间；响应里的 `Set-Cookie` 会
-合并进内存，但登录态到期后需要重新登录。NetEase 的 `/weapi/login/token/refresh`
-可以续期，主包目前没有封装这个调用。
+合并进内存。登录态需要续期时调用 `client.auth.refresh()`：它会补上缺失的
+`os=pc` / `appver=2.10.13`，调用 `/weapi/login/token/refresh`，并吸收新的
+`MUSIC_U` / `__csrf`。没有登录 cookie 时这个调用会失败。
 
 匿名态下搜索、详情、歌词、歌单、专辑、评论、排行榜、播客与节目通常可用；个别资源仍可能受风控
 或版权策略影响。付费 / 会员歌曲的直链需要登录态，匿名请求的 `url` 是 `None`，属于

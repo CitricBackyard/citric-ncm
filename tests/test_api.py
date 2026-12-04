@@ -602,3 +602,30 @@ async def test_get_program_returns_the_raw_body() -> None:
 
     assert result is body
     assert client.calls[0] == ("/api/dj/program/detail", {"id": 1})
+
+
+# --------------------------------------------------------------------------- #
+# 登录态
+# --------------------------------------------------------------------------- #
+
+
+async def test_auth_refresh_adds_os_appver_and_returns_the_body() -> None:
+    body = {"code": 200}
+    client = _ReplayClient(body)
+
+    result = await client.auth.refresh()
+
+    assert result is body
+    assert client.calls[0] == ("/api/login/token/refresh", {})
+    assert client.cookies["os"] == "pc"
+    assert client.cookies["appver"] == "2.10.13"
+
+
+async def test_auth_refresh_keeps_existing_os_appver() -> None:
+    client = _ReplayClient({"code": 200})
+    client.cookies.update({"os": "android", "appver": "9.0"})
+
+    await client.auth.refresh()
+
+    assert client.cookies["os"] == "android"
+    assert client.cookies["appver"] == "9.0"

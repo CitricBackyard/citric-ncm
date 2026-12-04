@@ -28,6 +28,9 @@ Unreleased.
   TypedDicts are exported from `citric_ncm.types`.
 - `NcmConfig.max_concurrency` controls how many requests may be in flight at
   once (default `1`). Request starts remain spaced by `min_request_interval`.
+- `client.auth.refresh()` calls `/api/login/token/refresh`, adds the
+  `os=pc` / `appver=2.10.13` defaults when missing, and absorbs the renewed
+  `MUSIC_U` / `__csrf` cookies.
 - TypedDict definitions for the public response shapes in `citric_ncm.types`,
   plus `Lyrics` and `NeteaseMetadata` dataclasses. Typing is static only; no
   runtime validation dependency is required.

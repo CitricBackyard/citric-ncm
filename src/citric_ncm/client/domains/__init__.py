@@ -4,6 +4,7 @@ from __future__ import annotations
 
 from .album import AlbumApi
 from .artist import ArtistApi
+from .auth import AuthApi
 from .comments import CommentsApi
 from .discovery import DiscoveryApi
 from .playlist import PlaylistApi
@@ -15,6 +16,7 @@ from .toplists import ToplistsApi
 __all__ = [
     "AlbumApi",
     "ArtistApi",
+    "AuthApi",
     "CommentsApi",
     "DiscoveryApi",
     "PlaylistApi",

@@ -7,4 +7,6 @@ from typing import Any, Protocol
 
 
 class _ClientProtocol(Protocol):
+    cookies: dict[str, str]
+
     async def request(self, route: str, data: Mapping[str, Any] | None = None) -> dict[str, Any]: ...

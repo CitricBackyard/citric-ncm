@@ -10,6 +10,7 @@ config files or the user's home directory.
 - Songs, playlists, albums, artists, comments, charts, podcasts and programs
 - Request pacing with configurable concurrency, `-462` risk-control backoff,
   and transport retries
+- Explicit `MUSIC_U` refresh through `client.auth.refresh()`
 - Decryption of `163 key(Don't modify):` metadata embedded in music files
 
 ## Installation
