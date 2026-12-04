@@ -11,7 +11,7 @@ __all__ = [
     "ToplistGroupItem",
     "ToplistGroupRank",
     "ToplistGroupTrack",
-    "ToplistsGroupedResult",
+    "ToplistsGroupsResult",
     "ToplistsResult",
 ]
 
@@ -64,8 +64,8 @@ class ToplistGroup(TypedDict, total=False):
     list: list[ToplistGroupItem]
 
 
-class ToplistsGroupedResult(TypedDict, total=False):
-    """``client.toplists.grouped()`` 的返回。"""
+class ToplistsGroupsResult(TypedDict, total=False):
+    """``client.toplists.groups()`` 的返回。"""
 
     code: int
     msg: str

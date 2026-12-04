@@ -4,24 +4,30 @@ All notable changes to this project are documented here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and the project uses
 [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
-## [0.2.0a0] - Unreleased
+## [Unreleased]
+
+Target release: `0.2.0a0` (not tagged).
 
 ### Added
 
 - `client.song.chorus`, `client.comments.carousel`, `client.playlist.tags`,
-  `client.playlist.dynamic`, `client.album.dynamic` and `client.search.charts`,
+  `client.playlist.stats`, `client.album.stats` and `client.search.charts`,
   with matching TypedDict result types.
 
 ### Changed
 
-- Split lyrics into two methods: `client.song.lyrics()` now only calls
-  `/api/song/lyric` and returns `Lyrics`; `client.song.word_lyrics()` calls
-  `/api/song/lyric/v1` and returns the new `WordLyrics` type. The
-  `word_by_word` flag and the combined `raw_v1`/`yrc` fields on `Lyrics` were
-  removed. This is an alpha version and is not tagged.
+- `client.song.lyrics()` now only calls `/api/song/lyric` and returns
+  `Lyrics`; `client.song.word_lyrics()` calls `/api/song/lyric/v1` and returns
+  the new `WordLyrics` type.
 - Normalized version-suffixed method names: `artist.songs()` now uses the v2
-  endpoint, `artist.songs_legacy()` keeps v1, and `toplists.grouped()` replaces
+  endpoint, `artist.songs_legacy()` keeps v1, and `toplists.groups()` replaces
   `toplists.v2()`. Corresponding result types dropped their version suffixes.
+
+### Removed
+
+- The `word_by_word` flag and the combined `raw_v1`/`yrc` fields on `Lyrics`.
+- `artist.songs_v2()`, `toplists.v2()` and the old `ArtistSongsV2Result` /
+  `ToplistsV2Result` / `ToplistV2*` type names.
 
 ## [0.1.0] - 2026-12-05
 

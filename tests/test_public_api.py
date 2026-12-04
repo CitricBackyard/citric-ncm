@@ -62,7 +62,7 @@ def test_types_module_is_exported() -> None:
     assert citric_ncm.types.ArtistSongsResult is not None
     assert citric_ncm.types.SearchDefaultKeywordResult is not None
     assert citric_ncm.types.SearchSuggestResult is not None
-    assert citric_ncm.types.ToplistsGroupedResult is not None
+    assert citric_ncm.types.ToplistsGroupsResult is not None
     assert citric_ncm.types.PlaylistCategoriesResult is not None
     assert citric_ncm.types.HighQualityPlaylistsResult is not None
     assert citric_ncm.types.PrivateRadioResult is not None
@@ -71,9 +71,10 @@ def test_types_module_is_exported() -> None:
     assert citric_ncm.types.PodcastProgram is not None
     assert citric_ncm.types.SongChorusResult is not None
     assert citric_ncm.types.CommentCarouselResult is not None
+    assert citric_ncm.types.CarouselComment is not None
     assert citric_ncm.types.PlaylistTagsResult is not None
-    assert citric_ncm.types.PlaylistDynamicResult is not None
-    assert citric_ncm.types.AlbumDynamicResult is not None
+    assert citric_ncm.types.PlaylistStatsResult is not None
+    assert citric_ncm.types.AlbumStatsResult is not None
     assert citric_ncm.types.SearchChartsResult is not None
 
 

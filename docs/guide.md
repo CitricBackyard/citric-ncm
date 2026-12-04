@@ -29,15 +29,15 @@ JSON 数据，只把嵌套过深的外层结构整理成稳定的信封。返回
 | `await client.playlist.categories()` | `PlaylistCategoriesResult` | 歌单分类与推荐入口 |
 | `await client.playlist.high_quality(*, cat="全部", limit=30, lasttime=0)` | `HighQualityPlaylistsResult` | 精品歌单，`lasttime` 翻页 |
 | `await client.playlist.tags()` | `PlaylistTagsResult` | 歌单标签与分类 |
-| `await client.playlist.dynamic(playlist_id)` | `PlaylistDynamicResult` | 歌单动态计数 |
+| `await client.playlist.stats(playlist_id)` | `PlaylistStatsResult` | 歌单动态计数 |
 | `await client.album.get(album_id, *, track_limit=None, track_offset=0)` | `AlbumResult` | 专辑元数据 + 完整歌曲 |
-| `await client.album.dynamic(album_id)` | `AlbumDynamicResult` | 专辑动态计数 |
+| `await client.album.stats(album_id)` | `AlbumStatsResult` | 专辑动态计数 |
 | `await client.artist.songs(artist_id, *, limit=30, offset=0)` | `ArtistSongsResult` | 歌手作品（当前 v2 接口） |
 | `await client.artist.songs_legacy(artist_id, *, limit=30, offset=0)` | `ArtistSongsLegacyResult` | 歌手作品的旧版 v1 接口 |
 | `await client.comments.get(resource_id, *, type="song", limit=20, offset=0)` | `CommentsResult` | 热评 + 按时间倒序的最新评论 |
-| `await client.comments.carousel(song_id)` | `CommentCarouselResult` | 歌曲评论轮播 |
+| `await client.comments.carousel(song_id, *, cursor=1)` | `CommentCarouselResult` | 跨歌曲热门评论轮播，`cursor` 翻页 |
 | `await client.toplists.get()` | `ToplistsResult` | 所有排行榜的原始响应 |
-| `await client.toplists.grouped()` | `ToplistsGroupedResult` | 按分类分组的榜单，含每榜前三首 |
+| `await client.toplists.groups()` | `ToplistsGroupsResult` | 按分类分组的榜单，含榜单曲目与排名 |
 | `await client.discovery.private_radio(*, image_fm=True)` | `PrivateRadioResult` | 私人 FM 推荐 |
 | `await client.discovery.recent_plays(*, limit=30)` | `RecentPlaysResult` | 最近播放，需要登录 cookie |
 | `await client.discovery.recommended_playlists(*, limit=10)` | `list[Playlist]` | 推荐歌单 |
@@ -62,14 +62,14 @@ JSON 数据，只把嵌套过深的外层结构整理成稳定的信封。返回
 ```text
 NcmClient
   song       get, lyrics, word_lyrics, chorus, url
-  album      get, dynamic
+  album      get, stats
   artist     songs, songs_legacy
-  playlist   get, categories, high_quality, tags, dynamic
+  playlist   get, categories, high_quality, tags, stats
   podcast    get, categories, programs, program
   search     songs, albums, artists, playlists, mvs, podcasts,
              default_keyword, suggestions, charts
   comments   get, carousel
-  toplists   get, grouped
+  toplists   get, groups
   discovery  private_radio, recent_plays,
              recommended_playlists, new_songs
   auth       refresh
@@ -83,6 +83,7 @@ NcmClient
 - namespace 表示领域；
 - `get` 读取该领域的主条目；
 - 名词 / 复数表示子资源或集合（如 `lyrics`、`programs`、`categories`）；
+- 集合型接口可以用描述性短语（如 `high_quality`、`recommended_playlists`）；
 - 不用版本号做方法名，旧接口用 `legacy` 之类的语义名；
 - 动作型接口单独命名（如 `auth.refresh`）。
 

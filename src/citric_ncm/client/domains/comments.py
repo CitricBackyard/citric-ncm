@@ -17,13 +17,23 @@ class CommentsApi:
     def __init__(self, client: _ClientProtocol) -> None:
         self._client = client
 
-    async def carousel(self, song_id: int | str) -> CommentCarouselResult:
-        """歌曲评论轮播：``data.comments`` / ``cursor`` / ``hasMore``。"""
+    async def carousel(
+        self,
+        song_id: int | str,
+        *,
+        cursor: int = 1,
+    ) -> CommentCarouselResult:
+        """歌曲上下文的热门评论轮播；``cursor`` 用于翻页。
+
+        返回的评论可能来自其他歌曲，``songId`` 只是轮播的上下文种子。
+        条目是裁剪过的 ``CarouselComment``，不是完整 ``Comment``。
+        """
 
         numeric_id = _numeric_id(song_id, name="song_id")
+        start = _offset(cursor, name="cursor")
         body = await self._client.request(
             "/api/comment/pc/song/mode/initial/carousel",
-            {"songId": numeric_id},
+            {"songId": numeric_id, "cursor": start},
         )
         return cast("CommentCarouselResult", body)
 

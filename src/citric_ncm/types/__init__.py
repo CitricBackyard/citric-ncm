@@ -12,10 +12,11 @@ NetEase 的接口返回 JSON，字段会随路由与客户端版本变化。这�
 
 from __future__ import annotations
 
-from .album import AlbumDynamicResult, AlbumResult
+from .album import AlbumResult, AlbumStatsResult
 from .artist import ArtistSongsLegacyResult, ArtistSongsResult
 from .auth import TokenRefreshResult
 from .comments import (
+    CarouselComment,
     CommentCarouselData,
     CommentCarouselResult,
     CommentsResult,
@@ -44,8 +45,8 @@ from .discovery import (
 from .playlist import (
     HighQualityPlaylistsResult,
     PlaylistCategoriesResult,
-    PlaylistDynamicResult,
     PlaylistResult,
+    PlaylistStatsResult,
     PlaylistTag,
     PlaylistTagsResult,
 )
@@ -80,21 +81,22 @@ from .toplists import (
     ToplistGroupItem,
     ToplistGroupRank,
     ToplistGroupTrack,
-    ToplistsGroupedResult,
+    ToplistsGroupsResult,
     ToplistsResult,
 )
 
 __all__ = [
     "MV",
     "Album",
-    "AlbumDynamicResult",
     "AlbumResult",
     "AlbumSearchResult",
+    "AlbumStatsResult",
     "Artist",
     "ArtistSearchResult",
     "ArtistSongsLegacyResult",
     "ArtistSongsResult",
     "ArtistToplist",
+    "CarouselComment",
     "ChorusSegment",
     "Comment",
     "CommentCarouselData",
@@ -107,9 +109,9 @@ __all__ = [
     "NewSongEntry",
     "Playlist",
     "PlaylistCategoriesResult",
-    "PlaylistDynamicResult",
     "PlaylistResult",
     "PlaylistSearchResult",
+    "PlaylistStatsResult",
     "PlaylistTag",
     "PlaylistTagsResult",
     "Podcast",
@@ -142,7 +144,7 @@ __all__ = [
     "ToplistGroupItem",
     "ToplistGroupRank",
     "ToplistGroupTrack",
-    "ToplistsGroupedResult",
+    "ToplistsGroupsResult",
     "ToplistsResult",
     "TrackId",
     "User",

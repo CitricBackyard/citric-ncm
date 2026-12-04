@@ -9,13 +9,27 @@ from .common import Comment
 #: ``client.comments.get(type=...)`` 认的值。
 CommentType = Literal["song", "album", "playlist", "mv", "program"]
 
-__all__ = ["CommentCarouselData", "CommentCarouselResult", "CommentType", "CommentsResult"]
+__all__ = ["CarouselComment", "CommentCarouselData", "CommentCarouselResult", "CommentType", "CommentsResult"]
+
+
+class CarouselComment(TypedDict, total=False):
+    """评论轮播里经过裁剪的评论条目，不是完整的 ``Comment``。"""
+
+    alg: str | None
+    commentId: int
+    commentType: int
+    content: str
+    nickname: str
+    subTitle: str | None
+    threadId: str
+    total: int
+    userId: int
 
 
 class CommentCarouselData(TypedDict, total=False):
     cursor: int | str | None
     hasMore: bool
-    comments: list[Comment]
+    comments: list[CarouselComment]
 
 
 class CommentCarouselResult(TypedDict, total=False):

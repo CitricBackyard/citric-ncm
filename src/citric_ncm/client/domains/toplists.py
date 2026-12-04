@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from typing import cast
 
-from ...types import ToplistsGroupedResult, ToplistsResult
+from ...types import ToplistsGroupsResult, ToplistsResult
 from .._protocol import _ClientProtocol
 
 
@@ -20,8 +20,8 @@ class ToplistsApi:
         body = await self._client.request("/api/toplist", {})
         return cast("ToplistsResult", body)
 
-    async def grouped(self) -> ToplistsGroupedResult:
-        """按分类分组的榜单聚合，含每榜前三首。"""
+    async def groups(self) -> ToplistsGroupsResult:
+        """按分类分组的榜单聚合，含榜单曲目与排名。"""
 
         body = await self._client.request("/api/toplist/detail/v2", {})
-        return cast("ToplistsGroupedResult", body)
+        return cast("ToplistsGroupsResult", body)

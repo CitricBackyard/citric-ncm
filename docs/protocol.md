@@ -82,16 +82,16 @@ AES 使用 PKCS#7 补位，块对齐时补一整块。
 | `song.chorus` | `/api/song/chorus` |
 | `song.url` | `/api/song/enhance/player/url/v1` |
 | `playlist.get` | `/api/v6/playlist/detail` + `/api/v3/song/detail` |
-| `playlist.dynamic` | `/api/playlist/detail/dynamic` |
+| `playlist.stats` | `/api/playlist/detail/dynamic` |
 | `playlist.tags` | `/api/playlist/tags` |
 | `album.get` | `/api/v1/album/<id>` |
-| `album.dynamic` | `/api/album/detail/dynamic` |
+| `album.stats` | `/api/album/detail/dynamic` |
 | `artist.songs` | `/api/v2/artist/songs` |
 | `artist.songs_legacy` | `/api/v1/artist/songs` |
 | `comments.get` | `/api/v1/resource/hotcomments/<rid>`、`/api/v1/resource/comments/<rid>` |
 | `comments.carousel` | `/api/comment/pc/song/mode/initial/carousel` |
 | `toplists.get` | `/api/toplist` |
-| `toplists.grouped` | `/api/toplist/detail/v2` |
+| `toplists.groups` | `/api/toplist/detail/v2` |
 | `playlist.categories` | `/api/playlist/category/list` |
 | `playlist.high_quality` | `/api/playlist/highquality/list` |
 | `discovery.private_radio` | `/api/v1/radio/get` |
@@ -119,8 +119,8 @@ AES 使用 PKCS#7 补位，块对齐时补一整块。
 | 专辑 | `al` | `album` |
 | 时长（毫秒） | `dt` | `duration` |
 
-`/api/v3/song/detail` 用新格式；`/api/v1/artist/songs` 与推荐新歌用老格式。老格式的
-`album` 还可能直接是专辑名字符串，而不是对象。
+`/api/v3/song/detail` 用新格式；`/api/v1/artist/songs`、`/api/v2/artist/songs`
+与推荐新歌用老格式。老格式的 `album` 还可能直接是专辑名字符串，而不是对象。
 
 搜索结果也是按类型放在不同集合里：`songs`、`albums`、`artists`、`playlists`、`mvs`、
 `djRadios`，计数分别在 `songCount`、`albumCount`、`djRadiosCount` 等字段。只读一个

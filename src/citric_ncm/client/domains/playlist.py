@@ -13,8 +13,8 @@ from ...types import (
     HighQualityPlaylistsResult,
     Playlist,
     PlaylistCategoriesResult,
-    PlaylistDynamicResult,
     PlaylistResult,
+    PlaylistStatsResult,
     PlaylistTagsResult,
     Song,
 )
@@ -88,7 +88,7 @@ class PlaylistApi:
         body = await self._client.request("/api/playlist/tags", {})
         return cast("PlaylistTagsResult", body)
 
-    async def dynamic(self, playlist_id: int | str) -> PlaylistDynamicResult:
+    async def stats(self, playlist_id: int | str) -> PlaylistStatsResult:
         """歌单动态计数（评论、播放、收藏等）。"""
 
         numeric_id = _numeric_id(playlist_id, name="playlist_id")
@@ -96,7 +96,7 @@ class PlaylistApi:
             "/api/playlist/detail/dynamic",
             {"id": numeric_id},
         )
-        return cast("PlaylistDynamicResult", body)
+        return cast("PlaylistStatsResult", body)
 
     async def categories(self) -> PlaylistCategoriesResult:
         """歌单分类页：分类横幅、推荐歌单、歌单 id 与精品歌单入口。"""

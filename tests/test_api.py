@@ -480,11 +480,11 @@ async def test_toplists_returns_the_raw_body() -> None:
     assert result is body
 
 
-async def test_toplists_grouped_returns_the_raw_body() -> None:
+async def test_toplists_groups_returns_the_raw_body() -> None:
     body = {"code": 200, "data": [{"name": "榜单推荐", "list": [{"id": 1}]}]}
     client = _ReplayClient(body)
 
-    result = await client.toplists.grouped()
+    result = await client.toplists.groups()
 
     assert result is body
     assert client.calls[0] == ("/api/toplist/detail/v2", {})
@@ -672,12 +672,12 @@ async def test_comment_carousel_returns_the_data_block() -> None:
     body = {"code": 200, "data": {"cursor": 1, "hasMore": True, "comments": []}}
     client = _ReplayClient(body)
 
-    result = await client.comments.carousel(7)
+    result = await client.comments.carousel(7, cursor=2)
 
     assert result is body
     assert client.calls[0] == (
         "/api/comment/pc/song/mode/initial/carousel",
-        {"songId": 7},
+        {"songId": 7, "cursor": 2},
     )
 
 
@@ -691,21 +691,21 @@ async def test_playlist_tags_returns_the_raw_body() -> None:
     assert client.calls[0] == ("/api/playlist/tags", {})
 
 
-async def test_playlist_dynamic_returns_the_raw_body() -> None:
+async def test_playlist_stats_returns_the_raw_body() -> None:
     body = {"code": 200, "commentCount": 1, "playCount": 2}
     client = _ReplayClient(body)
 
-    result = await client.playlist.dynamic("1")
+    result = await client.playlist.stats("1")
 
     assert result is body
     assert client.calls[0] == ("/api/playlist/detail/dynamic", {"id": 1})
 
 
-async def test_album_dynamic_returns_the_raw_body() -> None:
+async def test_album_stats_returns_the_raw_body() -> None:
     body = {"code": 200, "commentCount": 1, "subCount": 2}
     client = _ReplayClient(body)
 
-    result = await client.album.dynamic("1")
+    result = await client.album.stats("1")
 
     assert result is body
     assert client.calls[0] == ("/api/album/detail/dynamic", {"id": 1})
@@ -719,3 +719,16 @@ async def test_search_charts_returns_the_raw_body() -> None:
 
     assert result is body
     assert client.calls[0] == ("/api/search/pc/chart/list", {})
+
+
+async def test_new_id_endpoints_reject_bad_ids() -> None:
+    client = _ReplayClient({})
+
+    with pytest.raises(ValueError, match="song_id"):
+        await client.song.chorus("abc")
+    with pytest.raises(ValueError, match="song_id"):
+        await client.comments.carousel("abc")
+    with pytest.raises(ValueError, match="playlist_id"):
+        await client.playlist.stats("abc")
+    with pytest.raises(ValueError, match="album_id"):
+        await client.album.stats("abc")

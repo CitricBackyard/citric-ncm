@@ -101,7 +101,7 @@ class PodcastSearchResult(TypedDict):
 
 
 class SearchChartItem(TypedDict, total=False):
-    itemType: str
+    itemType: str | None
     searchWord: str
     toUserWord: str
     score: int

@@ -7,7 +7,7 @@ from typing import cast
 from ..._validation import offset as _offset
 from ..._validation import track_limit as _track_limit
 from ...errors import NcmNotFoundError
-from ...types import Album, AlbumDynamicResult, AlbumResult, Song
+from ...types import Album, AlbumResult, AlbumStatsResult, Song
 from .._helpers import _dict_entries, _numeric_id, _page
 from .._protocol import _ClientProtocol
 
@@ -18,7 +18,7 @@ class AlbumApi:
     def __init__(self, client: _ClientProtocol) -> None:
         self._client = client
 
-    async def dynamic(self, album_id: int | str) -> AlbumDynamicResult:
+    async def stats(self, album_id: int | str) -> AlbumStatsResult:
         """专辑动态计数（评论、分享、收藏等）。"""
 
         numeric_id = _numeric_id(album_id, name="album_id")
@@ -26,7 +26,7 @@ class AlbumApi:
             "/api/album/detail/dynamic",
             {"id": numeric_id},
         )
-        return cast("AlbumDynamicResult", body)
+        return cast("AlbumStatsResult", body)
 
     async def get(
         self,

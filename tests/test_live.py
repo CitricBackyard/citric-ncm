@@ -147,14 +147,15 @@ async def test_song_endpoints() -> None:
         assert comments["resource_id"] == LIVE_SONG_ID
 
         carousel = await client.comments.carousel(LIVE_SONG_ID)
-        assert "data" in carousel
+        assert carousel["data"]["comments"]
+        assert "commentId" in carousel["data"]["comments"][0]
 
 
 async def test_collection_endpoints() -> None:
     async with _live_client("collections") as client:
         album = await client.album.get(LIVE_ALBUM_ID, track_limit=2)
         assert album["album"]["id"] == LIVE_ALBUM_ID
-        album_dynamic = await client.album.dynamic(LIVE_ALBUM_ID)
+        album_dynamic = await client.album.stats(LIVE_ALBUM_ID)
         assert album_dynamic["code"] == 200
 
         artist = await client.artist.songs(LIVE_ARTIST_ID, limit=1)
@@ -165,7 +166,7 @@ async def test_collection_endpoints() -> None:
         playlist_id = int(playlist_search["items"][0]["id"])
         playlist = await client.playlist.get(playlist_id, track_limit=2)
         assert playlist["playlist"]["id"] == playlist_id
-        playlist_dynamic = await client.playlist.dynamic(playlist_id)
+        playlist_dynamic = await client.playlist.stats(playlist_id)
         assert playlist_dynamic["code"] == 200
 
 
@@ -201,7 +202,7 @@ async def test_new_content_endpoints() -> None:
         artist_legacy = await client.artist.songs_legacy(LIVE_ARTIST_ID, limit=1)
         assert artist_legacy["songs"]
 
-        charts = await client.toplists.grouped()
+        charts = await client.toplists.groups()
         assert charts["data"]
 
         categories = await client.playlist.categories()

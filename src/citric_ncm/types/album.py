@@ -6,7 +6,7 @@ from typing import Any, TypedDict
 
 from .common import Album, Song
 
-__all__ = ["AlbumDynamicResult", "AlbumResult"]
+__all__ = ["AlbumResult", "AlbumStatsResult"]
 
 
 class AlbumResult(TypedDict):
@@ -17,8 +17,8 @@ class AlbumResult(TypedDict):
     songs_truncated: bool
 
 
-class AlbumDynamicResult(TypedDict, total=False):
-    """``client.album.dynamic()`` 的返回。"""
+class AlbumStatsResult(TypedDict, total=False):
+    """``client.album.stats()`` 的返回。"""
 
     code: int
     onSale: bool

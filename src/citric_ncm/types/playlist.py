@@ -9,8 +9,8 @@ from .common import Playlist, Song
 __all__ = [
     "HighQualityPlaylistsResult",
     "PlaylistCategoriesResult",
-    "PlaylistDynamicResult",
     "PlaylistResult",
+    "PlaylistStatsResult",
     "PlaylistTag",
     "PlaylistTagsResult",
 ]
@@ -37,8 +37,8 @@ class PlaylistTagsResult(TypedDict, total=False):
     categories: dict[str, str]
 
 
-class PlaylistDynamicResult(TypedDict, total=False):
-    """``client.playlist.dynamic()`` 的返回。"""
+class PlaylistStatsResult(TypedDict, total=False):
+    """``client.playlist.stats()`` 的返回。"""
 
     code: int
     commentCount: int
