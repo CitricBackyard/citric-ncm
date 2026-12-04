@@ -12,7 +12,7 @@ NetEase 的接口返回 JSON，字段会随路由与客户端版本变化。这�
 
 from __future__ import annotations
 
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from typing import Any, Literal, TypedDict
 
 __all__ = [
@@ -23,6 +23,7 @@ __all__ = [
     "Artist",
     "ArtistSearchResult",
     "ArtistSongsResult",
+    "ArtistToplist",
     "Comment",
     "CommentType",
     "CommentsResult",
@@ -114,15 +115,24 @@ class TrackId(TypedDict):
     id: int
 
 
+class ArtistToplist(TypedDict, total=False):
+    name: str
+    coverUrl: str
+    artists: list[Artist]
+    position: int
+    updateFrequency: str
+
+
 class Playlist(TypedDict, total=False):
     id: int
     name: str
     creator: User | None
     trackCount: int
-    playCount: int
+    playCount: int | float
     subscribedCount: int
     commentCount: int
     coverImgUrl: str
+    picUrl: str
     description: str
     trackIds: list[TrackId] | None
     tracks: list[Song] | None
@@ -274,7 +284,7 @@ class ToplistsResult(TypedDict, total=False):
     """``toplists()`` 的返回。"""
 
     list: list[Toplist]
-    artistToplist: Playlist
+    artistToplist: ArtistToplist
     code: int
 
 
@@ -283,6 +293,7 @@ class Lyrics:
     """歌词：原样 LRC 文本，不解析、不截断。
 
     ``yrc`` / ``yrc_translation`` 只有 ``word_by_word=True`` 时才有值。
+    ``raw`` / ``raw_v1`` 保留接口的原始响应，需要其它字段时直接用它们。
     """
 
     id: int | str
@@ -291,3 +302,5 @@ class Lyrics:
     romaji: str | None
     yrc: str | None = None
     yrc_translation: str | None = None
+    raw: dict[str, Any] = field(default_factory=dict, repr=False, compare=False)
+    raw_v1: dict[str, Any] | None = field(default=None, repr=False, compare=False)

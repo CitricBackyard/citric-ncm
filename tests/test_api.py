@@ -120,14 +120,23 @@ async def test_song_raises_when_missing() -> None:
         await client.song(5)
 
 
+async def test_song_rejects_non_numeric_id() -> None:
+    client = _ReplayClient({})
+
+    with pytest.raises(ValueError, match="song_id"):
+        await client.song("abc")
+    with pytest.raises(TypeError, match="song_id"):
+        await client.song(True)
+
+
 async def test_lyrics_returns_the_full_text() -> None:
-    client = _ReplayClient(
-        {
-            "lrc": {"lyric": "[00:01]第一行\n"},
-            "tlyric": {"lyric": "[00:01]First line\n"},
-            "romalrc": {"lyric": ""},
-        }
-    )
+    body = {
+        "lrc": {"lyric": "[00:01]第一行\n", "version": 1},
+        "tlyric": {"lyric": "[00:01]First line\n"},
+        "romalrc": {"lyric": ""},
+        "nolyric": False,
+    }
+    client = _ReplayClient(body)
 
     result = await client.lyrics(7)
 
@@ -137,20 +146,27 @@ async def test_lyrics_returns_the_full_text() -> None:
     assert result.romaji is None
     assert result.yrc is None
     assert result.yrc_translation is None
+    assert result.raw is body
+    assert result.raw_v1 is None
 
 
 async def test_lyrics_word_by_word_adds_yrc() -> None:
     yrc = "[1000,2000](1000,500,0)相(1500,500,0)遇\n"
-    client = _ReplayClient(
-        {"lrc": {"lyric": "a"}},
-        {"lrc": {"lyric": "b"}, "yrc": {"lyric": yrc}, "ytlrc": {"lyric": "t"}},
-    )
+    first = {"lrc": {"lyric": "a"}}
+    second = {
+        "lrc": {"lyric": "b"},
+        "yrc": {"lyric": yrc},
+        "ytlrc": {"lyric": "t"},
+    }
+    client = _ReplayClient(first, second)
 
     result = await client.lyrics(7, word_by_word=True)
 
     assert result.lrc == "a"
     assert result.yrc == yrc
     assert result.yrc_translation == "t"
+    assert result.raw is first
+    assert result.raw_v1 is second
     assert [route for route, _ in client.calls] == [
         "/api/song/lyric",
         "/api/song/lyric/v1",
@@ -337,6 +353,17 @@ async def test_comments_returns_hot_and_latest() -> None:
     ]
 
 
+async def test_comments_keeps_a_zero_latest_total() -> None:
+    client = _ReplayClient(
+        {"hotComments": [], "total": 100},
+        {"comments": [], "total": 0},
+    )
+
+    result = await client.comments(7)
+
+    assert result["total"] == 0
+
+
 @pytest.mark.parametrize(
     ("type_key", "prefix"),
     [
@@ -395,6 +422,12 @@ async def test_recommended_playlists_returns_full_entries() -> None:
 
     assert result == entries
     assert client.calls[0][1] == {"limit": 3, "total": True, "n": 1000}
+
+
+async def test_recommended_playlists_tolerates_a_missing_result() -> None:
+    client = _ReplayClient({"code": 200})
+
+    assert await client.recommended_playlists() == []
 
 
 async def test_new_songs_returns_full_entries() -> None:

@@ -11,28 +11,9 @@ from __future__ import annotations
 
 from dataclasses import dataclass, field
 
+from ._validation import require_int, require_number
+
 __all__ = ["NcmConfig"]
-
-
-def _require_int(name: str, value: int, minimum: int) -> None:
-    """要求 ``value`` 是整数且 ``>= minimum``。"""
-
-    if isinstance(value, bool) or not isinstance(value, int):
-        raise TypeError(f"{name} must be an int, got {value!r}")
-    if value < minimum:
-        raise ValueError(f"{name} must be >= {minimum}, got {value!r}")
-
-
-def _require_number(name: str, value: float, minimum: float, *, exclusive: bool = False) -> None:
-    """要求 ``value`` 是数字且 ``>= minimum``（``exclusive`` 时严格大于）。"""
-
-    if isinstance(value, bool) or not isinstance(value, (int, float)):
-        raise TypeError(f"{name} must be a number, got {value!r}")
-    if exclusive:
-        if value <= minimum:
-            raise ValueError(f"{name} must be > {minimum}, got {value!r}")
-    elif value < minimum:
-        raise ValueError(f"{name} must be >= {minimum}, got {value!r}")
 
 
 @dataclass(slots=True)
@@ -67,12 +48,12 @@ class NcmConfig:
     """初始 cookie（例如手动粘进来的登录态）。``repr`` 里不显示，避免把登录态打进日志。"""
 
     def __post_init__(self) -> None:
-        _require_number("timeout", self.timeout, 0, exclusive=True)
-        _require_number("min_request_interval", self.min_request_interval, 0)
-        _require_int("max_retries", self.max_retries, 0)
-        _require_number("retry_backoff", self.retry_backoff, 0)
-        _require_int("transport_retries", self.transport_retries, 0)
-        _require_number("transport_backoff", self.transport_backoff, 0)
+        require_number(self.timeout, name="timeout", minimum=0, exclusive=True)
+        require_number(self.min_request_interval, name="min_request_interval", minimum=0)
+        require_int(self.max_retries, name="max_retries", minimum=0)
+        require_number(self.retry_backoff, name="retry_backoff", minimum=0)
+        require_int(self.transport_retries, name="transport_retries", minimum=0)
+        require_number(self.transport_backoff, name="transport_backoff", minimum=0)
 
         if not isinstance(self.impersonate, str):
             raise TypeError(f"impersonate must be a string, got {self.impersonate!r}")

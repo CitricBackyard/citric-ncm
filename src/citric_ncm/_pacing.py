@@ -11,19 +11,18 @@ __all__ = ["PacingLimiter"]
 
 
 class PacingLimiter:
-    """最小间隔 + 并发上限的异步限流器。"""
+    """最小间隔 + 单请求串行的异步限流器。"""
 
     __slots__ = ("_interval", "_last", "_lock", "_sem")
 
-    def __init__(self, min_interval: float = 0.0, max_concurrency: int = 1) -> None:
+    def __init__(self, min_interval: float = 0.0) -> None:
         self._interval = max(0.0, min_interval)
-        self._sem = asyncio.Semaphore(max_concurrency) if max_concurrency > 0 else None
+        self._sem = asyncio.Semaphore(1)
         self._lock = asyncio.Lock()
         self._last: float | None = None
 
     async def __aenter__(self) -> PacingLimiter:
-        if self._sem is not None:
-            await self._sem.acquire()
+        await self._sem.acquire()
         try:
             if self._interval:
                 async with self._lock:
@@ -37,11 +36,9 @@ class PacingLimiter:
         except BaseException:
             # 拿到信号量之后、真正进到 with 体之前被取消时 __aexit__ 不会被调用，
             # 不还回去就等于永久漏掉一格并发额度。
-            if self._sem is not None:
-                self._sem.release()
+            self._sem.release()
             raise
         return self
 
     async def __aexit__(self, *exc_info: object) -> None:
-        if self._sem is not None:
-            self._sem.release()
+        self._sem.release()

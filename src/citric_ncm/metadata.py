@@ -55,8 +55,6 @@ class NeteaseMetadata:
 
 
 def _unpad(data: bytes) -> bytes:
-    if not data:
-        raise ValueError("163key payload is empty after decryption")
     pad = data[-1]
     if pad < 1 or pad > 16 or data[-pad:] != bytes([pad]) * pad:
         raise ValueError("163key payload has invalid PKCS#7 padding")

@@ -18,13 +18,16 @@ import asyncio
 import json
 import logging
 from collections.abc import Mapping
-from typing import Any, Literal, NamedTuple, cast, overload
+from typing import Any, Literal, NamedTuple, TypeVar, cast, overload
 
 from curl_cffi import requests as cffi_requests
 from curl_cffi.requests.exceptions import RequestException
 
 from . import crypto
 from ._pacing import PacingLimiter
+from ._validation import limit as _limit
+from ._validation import offset as _offset
+from ._validation import track_limit as _track_limit
 from .config import NcmConfig
 from .errors import NcmError, NcmNotFoundError, NcmResponseError, NcmTransportError
 from .types import (
@@ -52,9 +55,7 @@ from .types import (
 logger = logging.getLogger(__name__)
 
 __all__ = [
-    "COMMENT_TYPES",
     "DOMAIN",
-    "SEARCH_TYPES",
     "NcmClient",
     "NcmError",
     "NcmNotFoundError",
@@ -106,11 +107,8 @@ _SEARCH_SPECS: dict[str, _SearchSpec] = {
     "mv": _SearchSpec(1004, "mvs", "mvCount"),
 }
 
-#: 搜索类型名 -> 接口的 ``type`` 值。
-SEARCH_TYPES: dict[str, int] = {key: spec.type_value for key, spec in _SEARCH_SPECS.items()}
-
 #: 评论资源类型 -> rid 前缀。
-COMMENT_TYPES: dict[str, str] = {
+_COMMENT_TYPES: dict[str, str] = {
     "song": "R_SO_4_{id}",
     "album": "R_AL_3_{id}",
     "playlist": "A_PL_0_{id}",
@@ -135,36 +133,43 @@ def _backoff(base: float, total: int, left: int) -> float:
     return base * (2 ** (total - left - 1))
 
 
-def _require_int(value: object, *, name: str, minimum: int) -> int:
-    """要求 ``value`` 是整数且 ``>= minimum``，返回它。"""
+def _normalise_type(value: str, allowed: Mapping[str, object], *, name: str = "type") -> str:
+    """去掉首尾空白并转小写，不在 ``allowed`` 里就抛 ``ValueError``。"""
 
-    if isinstance(value, bool) or not isinstance(value, int):
-        raise TypeError(f"{name} must be an int, got {type(value).__name__}")
-    if value < minimum:
-        raise ValueError(f"{name} must be >= {minimum}, got {value}")
-    return value
-
-
-def _limit(value: int | None, default: int, *, name: str = "limit") -> int:
-    """``None`` -> 默认值；其余必须是正整数。"""
-
-    if value is None:
-        return default
-    return _require_int(value, name=name, minimum=1)
+    key = (value or "").strip().lower()
+    if key not in allowed:
+        raise ValueError(f"{name} must be one of {' / '.join(allowed)}, got {value!r}")
+    return key
 
 
-def _offset(value: int, *, name: str = "offset") -> int:
-    """偏移量必须是非负整数。"""
+def _dict_entries(body: Mapping[str, Any], key: str) -> list[dict[str, Any]]:
+    """取响应里某个列表字段中的 dict 元素；字段缺失或不是列表时返回空列表。"""
 
-    return _require_int(value, name=name, minimum=0)
+    value = body.get(key)
+    if not isinstance(value, list):
+        return []
+    return [entry for entry in value if isinstance(entry, dict)]
 
 
-def _track_limit(value: int | None) -> int | None:
-    """``None`` -> 全部；``0`` -> 不取；正数 -> 上限。"""
+_T = TypeVar("_T")
 
-    if value is None:
-        return None
-    return _require_int(value, name="track_limit", minimum=0)
+
+def _page(items: list[_T], *, limit: int | None, offset: int) -> tuple[list[_T], bool]:
+    """按 ``limit`` / ``offset`` 切片，并返回"当前页之后还有内容"。"""
+
+    selected = items[offset:] if limit is None else items[offset : offset + limit]
+    return selected, offset + len(selected) < len(items)
+
+
+def _numeric_id(value: int | str, *, name: str) -> int:
+    """把 id 统一成 int；非数字抛 ``ValueError``。"""
+
+    if isinstance(value, bool):
+        raise TypeError(f"{name} must be an int or str, got bool")
+    try:
+        return int(value)
+    except (TypeError, ValueError) as exc:
+        raise ValueError(f"{name} must be an integer, got {value!r}") from exc
 
 
 def _lyric_text(body: dict[str, Any], key: str) -> str | None:
@@ -200,7 +205,7 @@ class NcmClient:
             **{str(k): str(v) for k, v in self.config.cookies.items()},
             **{str(k): str(v) for k, v in (cookies or {}).items()},
         }
-        self._limiter = PacingLimiter(self.config.min_request_interval, max_concurrency=1)
+        self._limiter = PacingLimiter(self.config.min_request_interval)
         self._session: cffi_requests.AsyncSession | None = None
 
     def __repr__(self) -> str:
@@ -402,12 +407,10 @@ class NcmClient:
     ) -> SearchResult:
         """搜索歌曲 / 专辑 / 歌手 / 歌单 / MV，返回完整条目。"""
 
-        type_key = (type or "song").strip().lower()
-        spec = _SEARCH_SPECS.get(type_key)
-        if spec is None:
-            raise ValueError(f"type must be one of {' / '.join(_SEARCH_SPECS)}, got {type!r}")
+        type_key = _normalise_type(type, _SEARCH_SPECS)
+        spec = _SEARCH_SPECS[type_key]
 
-        count = _limit(limit, 30)
+        count = _limit(limit)
         start = _offset(offset)
         body = await self.request(
             "/api/cloudsearch/pc",
@@ -421,7 +424,7 @@ class NcmClient:
         )
 
         result = body.get("result") or {}
-        items = [entry for entry in (result.get(spec.collection) or []) if isinstance(entry, dict)]
+        items = _dict_entries(result, spec.collection)
         return cast(
             "SearchResult",
             {
@@ -437,9 +440,10 @@ class NcmClient:
     async def song(self, song_id: int | str) -> Song:
         """歌曲详情（完整原始条目）。"""
 
+        numeric_id = _numeric_id(song_id, name="song_id")
         route = "/api/v3/song/detail"
-        body = await self.request(route, {"c": json.dumps([{"id": int(song_id)}])})
-        songs = [entry for entry in (body.get("songs") or []) if isinstance(entry, dict)]
+        body = await self.request(route, {"c": json.dumps([{"id": numeric_id}])})
+        songs = _dict_entries(body, "songs")
         if not songs:
             raise NcmNotFoundError(route, message=f"song {song_id} not found")
         return cast("Song", songs[0])
@@ -451,16 +455,19 @@ class NcmClient:
         ``yrc`` 与 ``yrc_translation``。``lrc`` 仍取老接口。
         """
 
+        numeric_id = _numeric_id(song_id, name="song_id")
         body = await self.request(
-            "/api/song/lyric", {"id": str(song_id), "lv": -1, "kv": -1, "tv": -1, "rv": -1}
+            "/api/song/lyric",
+            {"id": str(numeric_id), "lv": -1, "kv": -1, "tv": -1, "rv": -1},
         )
         yrc = None
         yrc_translation = None
+        v1: dict[str, Any] | None = None
         if word_by_word:
             v1 = await self.request(
                 "/api/song/lyric/v1",
                 {
-                    "id": str(song_id),
+                    "id": str(numeric_id),
                     "cp": False,
                     "lv": 0,
                     "tv": 0,
@@ -481,6 +488,8 @@ class NcmClient:
             romaji=_lyric_text(body, "romalrc"),
             yrc=yrc,
             yrc_translation=yrc_translation,
+            raw=body,
+            raw_v1=v1,
         )
 
     async def song_url(self, song_id: int | str, *, level: str = "standard") -> SongURL:
@@ -490,10 +499,11 @@ class NcmClient:
         ``url`` 是 ``None``，这是接口的正常行为。
         """
 
+        numeric_id = _numeric_id(song_id, name="song_id")
         route = "/api/song/enhance/player/url/v1"
         body = await self.request(
             route,
-            {"ids": f"[{int(song_id)}]", "level": level, "encodeType": "flac"},
+            {"ids": f"[{numeric_id}]", "level": level, "encodeType": "flac"},
         )
         data = body.get("data")
         if not isinstance(data, list) or not data or not isinstance(data[0], dict):
@@ -515,27 +525,27 @@ class NcmClient:
         正数是上限。曲目按歌单顺序返回。
         """
 
+        numeric_id = _numeric_id(playlist_id, name="playlist_id")
         limit = _track_limit(track_limit)
         offset = _offset(track_offset, name="track_offset")
         route = "/api/v6/playlist/detail"
-        body = await self.request(route, {"id": str(playlist_id), "n": 100000, "s": 8})
+        body = await self.request(route, {"id": str(numeric_id), "n": 100000, "s": 8})
         playlist = body.get("playlist")
         if not isinstance(playlist, dict) or not (playlist.get("id") or playlist.get("name")):
             raise NcmNotFoundError(route, message=f"playlist {playlist_id} not found")
 
         track_ids: list[int] = []
-        for entry in playlist.get("trackIds") or []:
-            if isinstance(entry, dict):
-                raw_id = entry.get("id")
-                if isinstance(raw_id, int) and not isinstance(raw_id, bool):
-                    track_ids.append(raw_id)
-        picked = track_ids[offset:] if limit is None else track_ids[offset : offset + limit]
+        for entry in _dict_entries(playlist, "trackIds"):
+            raw_id = entry.get("id")
+            if isinstance(raw_id, int) and not isinstance(raw_id, bool):
+                track_ids.append(raw_id)
+        picked, truncated = _page(track_ids, limit=limit, offset=offset)
         tracks = await self._songs_by_id(picked)
         return {
             "playlist": cast("Playlist", playlist),
             "tracks": tracks,
             "track_offset": offset,
-            "tracks_truncated": offset + len(picked) < len(track_ids),
+            "tracks_truncated": truncated,
         }
 
     async def album(
@@ -547,20 +557,21 @@ class NcmClient:
     ) -> AlbumResult:
         """专辑详情与完整歌曲。``track_limit`` / ``track_offset`` 语义同 :meth:`playlist`。"""
 
+        numeric_id = _numeric_id(album_id, name="album_id")
         limit = _track_limit(track_limit)
         offset = _offset(track_offset, name="track_offset")
-        route = f"/api/v1/album/{int(album_id)}"
+        route = f"/api/v1/album/{numeric_id}"
         body = await self.request(route, {})
         album = body.get("album")
         if not isinstance(album, dict) or not (album.get("id") or album.get("name")):
             raise NcmNotFoundError(route, message=f"album {album_id} not found")
 
-        songs = [entry for entry in (body.get("songs") or []) if isinstance(entry, dict)]
-        selected = songs[offset:] if limit is None else songs[offset : offset + limit]
+        songs = _dict_entries(body, "songs")
+        selected, truncated = _page(songs, limit=limit, offset=offset)
         return {
             "album": cast("Album", album),
             "songs": cast("list[Song]", selected),
-            "songs_truncated": offset + len(selected) < len(songs),
+            "songs_truncated": truncated,
         }
 
     async def _songs_by_id(self, song_ids: list[int]) -> list[Song]:
@@ -575,11 +586,10 @@ class NcmClient:
                 "/api/v3/song/detail",
                 {"c": json.dumps([{"id": song_id} for song_id in chunk])},
             )
-            for entry in body.get("songs") or []:
-                if isinstance(entry, dict):
-                    raw_id = entry.get("id")
-                    if isinstance(raw_id, int) and not isinstance(raw_id, bool):
-                        by_id[raw_id] = cast("Song", entry)
+            for entry in _dict_entries(body, "songs"):
+                raw_id = entry.get("id")
+                if isinstance(raw_id, int) and not isinstance(raw_id, bool):
+                    by_id[raw_id] = cast("Song", entry)
         return [by_id[song_id] for song_id in song_ids if song_id in by_id]
 
     # ---- 歌手 / 评论 ----------------------------------------------------- #
@@ -593,11 +603,12 @@ class NcmClient:
     ) -> ArtistSongsResult:
         """歌手作品（接口原始响应）。"""
 
-        count = _limit(limit, 30)
+        numeric_id = _numeric_id(artist_id, name="artist_id")
+        count = _limit(limit)
         start = _offset(offset)
         body = await self.request(
             "/api/v1/artist/songs",
-            {"id": str(artist_id), "limit": count, "offset": start},
+            {"id": str(numeric_id), "limit": count, "offset": start},
         )
         return cast("ArtistSongsResult", body)
 
@@ -611,14 +622,12 @@ class NcmClient:
     ) -> CommentsResult:
         """评论：热评与按时间倒序的最新评论。"""
 
-        type_key = (type or "song").strip().lower()
-        template = COMMENT_TYPES.get(type_key)
-        if template is None:
-            raise ValueError(f"type must be one of {' / '.join(COMMENT_TYPES)}, got {type!r}")
+        type_key = _normalise_type(type, _COMMENT_TYPES)
+        template = _COMMENT_TYPES[type_key]
 
-        numeric_id = int(resource_id)
+        numeric_id = _numeric_id(resource_id, name="resource_id")
         rid = template.format(id=numeric_id)
-        count = _limit(limit, 20)
+        count = _limit(limit)
         start = _offset(offset)
 
         hot_body = await self.request(
@@ -629,14 +638,17 @@ class NcmClient:
             f"/api/v1/resource/comments/{rid}",
             {"rid": numeric_id, "limit": count, "offset": start},
         )
-        hot = [entry for entry in (hot_body.get("hotComments") or []) if isinstance(entry, dict)]
-        latest = [entry for entry in (latest_body.get("comments") or []) if isinstance(entry, dict)]
+        hot = _dict_entries(hot_body, "hotComments")
+        latest = _dict_entries(latest_body, "comments")
+        total = latest_body.get("total")
+        if total is None:
+            total = hot_body.get("total")
         return cast(
             "CommentsResult",
             {
                 "type": type_key,
                 "resource_id": resource_id,
-                "total": latest_body.get("total") or hot_body.get("total"),
+                "total": total,
                 "offset": start,
                 "more": latest_body.get("more"),
                 "hot": hot,
@@ -655,15 +667,13 @@ class NcmClient:
     async def recommended_playlists(self, *, limit: int = 10) -> list[Playlist]:
         """推荐歌单。"""
 
-        count = _limit(limit, 10)
+        count = _limit(limit)
         body = await self.request("/api/personalized/playlist", {"limit": count, "total": True, "n": 1000})
-        return [cast("Playlist", entry) for entry in (body.get("result") or []) if isinstance(entry, dict)]
+        return [cast("Playlist", entry) for entry in _dict_entries(body, "result")]
 
     async def new_songs(self, *, limit: int = 10) -> list[NewSongEntry]:
         """推荐新歌。"""
 
-        count = _limit(limit, 10)
+        count = _limit(limit)
         body = await self.request("/api/personalized/newsong", {"limit": count})
-        return [
-            cast("NewSongEntry", entry) for entry in (body.get("result") or []) if isinstance(entry, dict)
-        ]
+        return [cast("NewSongEntry", entry) for entry in _dict_entries(body, "result")]

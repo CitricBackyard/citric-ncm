@@ -35,7 +35,7 @@
 - 常用实体在 `citric_ncm.types`：`Song`、`Album`、`Artist`、`Playlist`、`Comment`、
   `MV`、`SongURL`、`NewSongEntry`。
 - `Lyrics` 与 `NeteaseMetadata` 是 dataclass；歌词是原样文本，`word_by_word=True` 时
-  额外有 `yrc` / `yrc_translation`。
+  额外有 `yrc` / `yrc_translation`。`Lyrics.raw` / `raw_v1` 保留接口的原始响应。
 - 不做 pydantic 运行时校验。接口字段会变，硬校验容易把新增字段变成错误；需要时可以
   在外部用 `TypeAdapter` 包装同一套 TypedDict，或再加一个可选 extra。注意 pydantic
   校验 TypedDict 时会丢掉未声明字段；要保留完整数据，应把校验结果只当断言、仍返回原

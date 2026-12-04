@@ -40,7 +40,7 @@ async def main() -> None:
         print(result["total"], [song["name"] for song in result["items"]])
 
         song = await client.song(33891982)
-        print(song["name"], song["artists"])
+        print(song["name"], [artist["name"] for artist in song["ar"]])
 
         lyrics = await client.lyrics(33891982)
         print((lyrics.lrc or "")[:80])

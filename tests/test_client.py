@@ -188,6 +188,10 @@ async def test_business_error_falls_back_to_hint_when_no_message() -> None:
         await client.request("/api/x")
 
 
+def test_resource_error_maps_to_a_hint() -> None:
+    assert "does not exist" in str(NcmError("/api/x", 404))
+
+
 async def test_error_110_is_not_retried() -> None:
     """业务错误重试没意义，只会浪费时间和配额。"""
 
