@@ -3,10 +3,10 @@
 from __future__ import annotations
 
 import json
-from typing import Any, cast
+from typing import cast
 
 from ...errors import NcmNotFoundError, NcmResponseError
-from ...types import Lyrics, Song, SongURL
+from ...types import Lyrics, Song, SongURL, WordLyrics
 from .._helpers import _dict_entries, _lyric_text, _numeric_id
 from .._protocol import _ClientProtocol
 
@@ -28,53 +28,51 @@ class SongApi:
             raise NcmNotFoundError(route, message=f"song {song_id} not found")
         return cast("Song", songs[0])
 
-    async def lyrics(
-        self,
-        song_id: int | str,
-        *,
-        word_by_word: bool = False,
-    ) -> Lyrics:
-        """原样 LRC 文本，不解析、不截断。
-
-        ``word_by_word=True`` 时多打一次 ``/api/song/lyric/v1``，额外返回逐字歌词
-        ``yrc`` 与 ``yrc_translation``。``lrc`` 仍取老接口。
-        """
+    async def lyrics(self, song_id: int | str) -> Lyrics:
+        """经典 LRC 歌词（``/api/song/lyric``），原样文本，不解析、不截断。"""
 
         numeric_id = _numeric_id(song_id, name="song_id")
         body = await self._client.request(
             "/api/song/lyric",
             {"id": str(numeric_id), "lv": -1, "kv": -1, "tv": -1, "rv": -1},
         )
-        yrc = None
-        yrc_translation = None
-        v1: dict[str, Any] | None = None
-        if word_by_word:
-            v1 = await self._client.request(
-                "/api/song/lyric/v1",
-                {
-                    "id": str(numeric_id),
-                    "cp": False,
-                    "lv": 0,
-                    "tv": 0,
-                    "rv": 0,
-                    "kv": 0,
-                    "yv": 0,
-                    "ytv": 0,
-                    "yrv": 0,
-                },
-            )
-            yrc = _lyric_text(v1, "yrc")
-            yrc_translation = _lyric_text(v1, "ytlrc")
-
         return Lyrics(
             id=song_id,
             lrc=_lyric_text(body, "lrc"),
             translation=_lyric_text(body, "tlyric"),
             romaji=_lyric_text(body, "romalrc"),
-            yrc=yrc,
-            yrc_translation=yrc_translation,
             raw=body,
-            raw_v1=v1,
+        )
+
+    async def word_lyrics(self, song_id: int | str) -> WordLyrics:
+        """逐字歌词（``/api/song/lyric/v1``）。
+
+        某些歌曲没有逐字数据，``yrc`` / ``yrc_translation`` 会是 ``None``。
+        """
+
+        numeric_id = _numeric_id(song_id, name="song_id")
+        body = await self._client.request(
+            "/api/song/lyric/v1",
+            {
+                "id": str(numeric_id),
+                "cp": False,
+                "lv": 0,
+                "tv": 0,
+                "rv": 0,
+                "kv": 0,
+                "yv": 0,
+                "ytv": 0,
+                "yrv": 0,
+            },
+        )
+        return WordLyrics(
+            id=song_id,
+            lrc=_lyric_text(body, "lrc"),
+            translation=_lyric_text(body, "tlyric"),
+            romaji=_lyric_text(body, "romalrc"),
+            yrc=_lyric_text(body, "yrc"),
+            yrc_translation=_lyric_text(body, "ytlrc"),
+            raw=body,
         )
 
     async def url(

@@ -15,6 +15,7 @@ from citric_ncm import (
     NcmResponseError,
     NcmTransportError,
     NeteaseMetadata,
+    WordLyrics,
     decrypt_163_key,
     encrypt,
 )
@@ -85,4 +86,5 @@ def test_core_types_are_importable() -> None:
     assert callable(decrypt_163_key)
     assert KEY_163_PREFIX == "163 key(Don't modify):"
     assert Lyrics.__name__ == "Lyrics"
+    assert WordLyrics.__name__ == "WordLyrics"
     assert NeteaseMetadata.__name__ == "NeteaseMetadata"

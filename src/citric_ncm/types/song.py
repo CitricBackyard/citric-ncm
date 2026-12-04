@@ -5,22 +5,35 @@ from __future__ import annotations
 from dataclasses import dataclass, field
 from typing import Any
 
-__all__ = ["Lyrics"]
+__all__ = ["Lyrics", "WordLyrics"]
 
 
 @dataclass(frozen=True, slots=True)
 class Lyrics:
-    """歌词：原样 LRC 文本，不解析、不截断。
+    """经典 LRC 歌词：``/api/song/lyric`` 的返回。
 
-    ``yrc`` / ``yrc_translation`` 只有 ``word_by_word=True`` 时才有值。
-    ``raw`` / ``raw_v1`` 保留接口的原始响应，需要其它字段时直接用它们。
+    原样文本，不解析、不截断。``raw`` 保留接口原始响应。
     """
 
     id: int | str
     lrc: str | None
     translation: str | None
     romaji: str | None
-    yrc: str | None = None
-    yrc_translation: str | None = None
     raw: dict[str, Any] = field(default_factory=dict, repr=False, compare=False)
-    raw_v1: dict[str, Any] | None = field(default=None, repr=False, compare=False)
+
+
+@dataclass(frozen=True, slots=True)
+class WordLyrics:
+    """逐字歌词：``/api/song/lyric/v1`` 的返回。
+
+    ``yrc`` / ``yrc_translation`` 是逐字文本；某些歌曲没有逐字数据，字段会是
+    ``None``。``raw`` 保留 v1 接口的原始响应。
+    """
+
+    id: int | str
+    lrc: str | None
+    translation: str | None
+    romaji: str | None
+    yrc: str | None
+    yrc_translation: str | None
+    raw: dict[str, Any] = field(default_factory=dict, repr=False, compare=False)

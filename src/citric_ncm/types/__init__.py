@@ -63,7 +63,7 @@ from .search import (
     SearchSuggestResult,
     SongSearchResult,
 )
-from .song import Lyrics
+from .song import Lyrics, WordLyrics
 from .toplists import (
     ToplistsResult,
     ToplistsV2Result,
@@ -124,4 +124,5 @@ __all__ = [
     "ToplistsV2Result",
     "TrackId",
     "User",
+    "WordLyrics",
 ]

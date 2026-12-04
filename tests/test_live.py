@@ -132,6 +132,10 @@ async def test_song_endpoints() -> None:
         assert lyrics.id == LIVE_SONG_ID
         assert lyrics.lrc, "expected the reference track to have lyrics"
 
+        word_lyrics = await client.song.word_lyrics(LIVE_SONG_ID)
+        assert word_lyrics.id == LIVE_SONG_ID
+        assert word_lyrics.raw
+
         url = await client.song.url(LIVE_SONG_ID)
         assert url["url"], "expected the reference track to be playable anonymously"
 

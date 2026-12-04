@@ -4,6 +4,16 @@ All notable changes to this project are documented here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and the project uses
 [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.2.0a0] - Unreleased
+
+### Changed
+
+- Split lyrics into two methods: `client.song.lyrics()` now only calls
+  `/api/song/lyric` and returns `Lyrics`; `client.song.word_lyrics()` calls
+  `/api/song/lyric/v1` and returns the new `WordLyrics` type. The
+  `word_by_word` flag and the combined `raw_v1`/`yrc` fields on `Lyrics` were
+  removed. This is an alpha version and is not tagged.
+
 ## [0.1.0] - 2026-12-05
 
 ### Added

@@ -76,7 +76,8 @@ AES 使用 PKCS#7 补位，块对齐时补一整块。
 | `search.default_keyword` | `/api/search/default/keyword/get` |
 | `search.suggestions` | `/api/search/pc/suggest/keyword/get` |
 | `song.get` | `/api/v3/song/detail` |
-| `song.lyrics` | `/api/song/lyric`、`/api/song/lyric/v1` |
+| `song.lyrics` | `/api/song/lyric` |
+| `song.word_lyrics` | `/api/song/lyric/v1` |
 | `song.url` | `/api/song/enhance/player/url/v1` |
 | `playlist.get` | `/api/v6/playlist/detail` + `/api/v3/song/detail` |
 | `album.get` | `/api/v1/album/<id>` |
@@ -141,6 +142,6 @@ cookie 只存在内存里，`client.cookies` 是 `curl_cffi.Cookies`：
 ## 已知边界
 
 - 不含登录流程（扫码 / `eapi`）；需要登录态时由调用方自己获取 cookie 并传入。
-- 不解析 LRC；`client.song.lyrics()` 只给原样文本。
+- 不解析 LRC；`client.song.lyrics()` / `client.song.word_lyrics()` 只给原样文本。
 - 不提供下载、缓存或批量抓取辅助；`max_concurrency` 只控制单次请求的并发上限。
 - 付费 / 会员歌曲的播放直链需要登录态；匿名请求的 `url` 是 `None`。

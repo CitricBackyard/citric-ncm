@@ -8,7 +8,7 @@ from typing import Any, cast
 
 import pytest
 
-from citric_ncm import NcmClient, NcmConfig
+from citric_ncm import NcmClient, NcmConfig, WordLyrics
 from citric_ncm.errors import NcmNotFoundError, NcmResponseError
 
 
@@ -162,7 +162,7 @@ async def test_song_rejects_non_numeric_id() -> None:
         await client.song.get(True)
 
 
-async def test_lyrics_returns_the_full_text() -> None:
+async def test_lyrics_returns_classic_lrc_only() -> None:
     body = {
         "lrc": {"lyric": "[00:01]第一行\n", "version": 1},
         "tlyric": {"lyric": "[00:01]First line\n"},
@@ -177,32 +177,52 @@ async def test_lyrics_returns_the_full_text() -> None:
     assert result.lrc == "[00:01]第一行\n"
     assert result.translation == "[00:01]First line\n"
     assert result.romaji is None
-    assert result.yrc is None
-    assert result.yrc_translation is None
     assert result.raw is body
-    assert result.raw_v1 is None
+    assert not hasattr(result, "yrc")
+    assert client.calls == [
+        (
+            "/api/song/lyric",
+            {"id": "7", "lv": -1, "kv": -1, "tv": -1, "rv": -1},
+        )
+    ]
 
 
-async def test_lyrics_word_by_word_adds_yrc() -> None:
+async def test_word_lyrics_returns_v1_data() -> None:
     yrc = "[1000,2000](1000,500,0)相(1500,500,0)遇\n"
-    first = {"lrc": {"lyric": "a"}}
-    second = {
-        "lrc": {"lyric": "b"},
+    body = {
+        "lrc": {"lyric": "a"},
+        "tlyric": {"lyric": "t"},
+        "romalrc": {"lyric": "r"},
         "yrc": {"lyric": yrc},
-        "ytlrc": {"lyric": "t"},
+        "ytlrc": {"lyric": "yt"},
     }
-    client = _ReplayClient(first, second)
+    client = _ReplayClient(body)
 
-    result = await client.song.lyrics(7, word_by_word=True)
+    result = await client.song.word_lyrics(7)
 
+    assert isinstance(result, WordLyrics)
+    assert result.id == 7
     assert result.lrc == "a"
+    assert result.translation == "t"
+    assert result.romaji == "r"
     assert result.yrc == yrc
-    assert result.yrc_translation == "t"
-    assert result.raw is first
-    assert result.raw_v1 is second
-    assert [route for route, _ in client.calls] == [
-        "/api/song/lyric",
-        "/api/song/lyric/v1",
+    assert result.yrc_translation == "yt"
+    assert result.raw is body
+    assert client.calls == [
+        (
+            "/api/song/lyric/v1",
+            {
+                "id": "7",
+                "cp": False,
+                "lv": 0,
+                "tv": 0,
+                "rv": 0,
+                "kv": 0,
+                "yv": 0,
+                "ytv": 0,
+                "yrv": 0,
+            },
+        )
     ]
 
 

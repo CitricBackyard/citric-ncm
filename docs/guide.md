@@ -20,7 +20,8 @@ JSON 数据，只把嵌套过深的外层结构整理成稳定的信封。返回
 | `await client.search.default_keyword()` | `SearchDefaultKeywordResult` | 搜索框默认词 / 热词 |
 | `await client.search.suggestions(keyword)` | `SearchSuggestResult` | 搜索联想 |
 | `await client.song.get(song_id)` | `Song` | 歌曲详情的原始条目 |
-| `await client.song.lyrics(song_id, *, word_by_word=False)` | `Lyrics` | 原样 LRC，不解析不截断 |
+| `await client.song.lyrics(song_id)` | `Lyrics` | 经典 LRC，原样不解析 |
+| `await client.song.word_lyrics(song_id)` | `WordLyrics` | 逐字歌词（v1），可能没有 yrc |
 | `await client.song.url(song_id, *, level="standard")` | `SongURL` | 播放直链的原始条目 |
 | `await client.playlist.get(playlist_id, *, track_limit=None, track_offset=0)` | `PlaylistResult` | 歌单元数据 + 完整曲目，按歌单顺序 |
 | `await client.playlist.categories()` | `PlaylistCategoriesResult` | 歌单分类与推荐入口 |
@@ -54,7 +55,7 @@ JSON 数据，只把嵌套过深的外层结构整理成稳定的信封。返回
 
 ```text
 NcmClient
-  song       get, lyrics, url
+  song       get, lyrics, word_lyrics, url
   album      get
   artist     songs, songs_v2
   playlist   get, categories, high_quality
@@ -76,8 +77,10 @@ NcmClient
 - 响应类型是 `TypedDict`，运行时仍是普通 `dict`，未列出的字段原样保留。
 - 常用实体在 `citric_ncm.types`：`Song`、`Album`、`Artist`、`Playlist`、`Comment`、
   `MV`、`SongURL`、`NewSongEntry`、`Podcast`、`PodcastProgram`。
-- `Lyrics` 与 `NeteaseMetadata` 是 dataclass；歌词是原样文本，`word_by_word=True` 时
-  额外有 `yrc` / `yrc_translation`。`Lyrics.raw` / `raw_v1` 保留接口的原始响应。
+- `Lyrics` 与 `WordLyrics` 是 dataclass：前者对应 `/api/song/lyric`，后者对应
+  `/api/song/lyric/v1`。歌词是原样文本；`WordLyrics.yrc` / `yrc_translation` 只有
+  服务端提供逐字数据时才有值。两者的 `raw` 保留各自接口的原始响应。
+- `NeteaseMetadata` 是 163key 元数据的 dataclass。
 - 不做 pydantic 运行时校验。接口字段会变，硬校验容易把新增字段变成错误；需要时可以
   在外部用 `TypeAdapter` 包装同一套 TypedDict，或再加一个可选 extra。注意 pydantic
   校验 TypedDict 时会丢掉未声明字段；要保留完整数据，应把校验结果只当断言、仍返回原

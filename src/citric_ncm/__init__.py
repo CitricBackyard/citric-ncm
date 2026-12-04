@@ -4,7 +4,8 @@
 - :class:`NcmConfig` —— 超时、浏览器指纹与重试配置；
 - :class:`NcmError` —— 所有接口错误的基类，子类分出网络层、非 JSON 响应与"没找到"，
   可按 ``type`` / ``retryable`` 分流；
-- :class:`Lyrics` —— 原样歌词文本；
+- :class:`Lyrics` —— 经典 LRC 歌词；
+- :class:`WordLyrics` —— 逐字歌词；
 - :func:`decrypt_163_key` —— 解密文件标签里的 ``163 key`` 元数据；
 - :func:`encrypt` —— ``/weapi/`` 参数加密，一般不需要直接调用。
 
@@ -18,10 +19,10 @@ from .config import NcmConfig
 from .crypto import encrypt
 from .errors import NcmError, NcmNotFoundError, NcmResponseError, NcmTransportError
 from .metadata import KEY_163_PREFIX, NeteaseMetadata, decrypt_163_key
-from .types import Lyrics
+from .types import Lyrics, WordLyrics
 
 #: 版本号只有一个事实来源；pyproject 的 dynamic version 也从这里读。
-__version__ = "0.1.0"
+__version__ = "0.2.0a0"
 
 __all__ = [
     "KEY_163_PREFIX",
@@ -33,6 +34,7 @@ __all__ = [
     "NcmResponseError",
     "NcmTransportError",
     "NeteaseMetadata",
+    "WordLyrics",
     "__version__",
     "decrypt_163_key",
     "encrypt",

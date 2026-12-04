@@ -18,6 +18,7 @@ from citric_ncm import (
     NcmConfig,
     NcmError,
     NeteaseMetadata,
+    WordLyrics,
     __version__,
     decrypt_163_key,
     encrypt,
@@ -43,6 +44,7 @@ def main() -> None:
     assert KEY_163_PREFIX == "163 key(Don't modify):"
     assert callable(decrypt_163_key)
     assert Lyrics.__name__ == "Lyrics"
+    assert WordLyrics.__name__ == "WordLyrics"
     assert NeteaseMetadata.__name__ == "NeteaseMetadata"
     assert types.Song is not None
     assert issubclass(NcmError, RuntimeError)
